@@ -73,6 +73,18 @@ public class RuntimeErrorTests
                 "Integer overflow"
             },
             {
+                "func main() -> void { print((-2147483647 - 1) / -1); }",
+                "",
+                "",
+                "Integer overflow"
+            },
+            {
+                "func main() -> void { print(-(-2147483647 - 1)); }",
+                "",
+                "",
+                "Integer overflow"
+            },
+            {
                 "func main() -> void { print(readInt()); }",
                 "",
                 "",
