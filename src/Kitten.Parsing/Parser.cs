@@ -1,26 +1,20 @@
-﻿using System.Globalization;
-
+﻿using Kitten.Ast;
 using Kitten.Lexemes;
 
 namespace Kitten.Parsing;
 
 /// <summary>
 /// Синтаксический анализатор языка Kitten.
-/// Разбирает программу методом рекурсивного спуска и выполняет ее по мере разбора.
-/// Каждое правило грамматики возвращает значение выражения,
-/// а инструкции выполняются сразу.
+/// Разбирает программу методом рекурсивного спуска и строит AST.
+/// Каждое правило грамматики возвращает соответствующий узел дерева.
 /// </summary>
 public class Parser
 {
     private readonly TokenStream _tokens;
-    private readonly TextReader _input;
-    private readonly TextWriter _output;
 
-    public Parser(string code, TextReader input, TextWriter output)
+    public Parser(string code)
     {
         _tokens = new TokenStream(code);
-        _input = input;
-        _output = output;
     }
 
     /// <summary>
@@ -28,10 +22,11 @@ public class Parser
     /// Правило:
     ///     program = main_function_declaration, end_of_file ;
     /// </summary>
-    public void ParseProgram()
+    public ProgramNode ParseProgram()
     {
-        ParseMainFunctionDeclaration();
+        MainFunctionDeclaration main = ParseMainFunctionDeclaration();
         Match(TokenType.EndOfFile);
+        return new ProgramNode(main);
     }
 
     /// <summary>
@@ -39,7 +34,7 @@ public class Parser
     /// Правило:
     ///     main_function_declaration = "func", "main", "(", ")", "->", "void", block ;
     /// </summary>
-    private void ParseMainFunctionDeclaration()
+    private MainFunctionDeclaration ParseMainFunctionDeclaration()
     {
         Match(TokenType.Func);
         MatchIdentifier("main");
@@ -47,7 +42,8 @@ public class Parser
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Arrow);
         Match(TokenType.Void);
-        ParseBlock();
+        BlockStatement body = ParseBlock();
+        return new MainFunctionDeclaration(body);
     }
 
     /// <summary>
@@ -55,16 +51,18 @@ public class Parser
     /// Правило:
     ///     block = "{", { statement }, "}" ;
     /// </summary>
-    private void ParseBlock()
+    private BlockStatement ParseBlock()
     {
         Match(TokenType.OpenBrace);
 
+        List<Statement> statements = new();
         while (_tokens.Peek().Type != TokenType.CloseBrace && _tokens.Peek().Type != TokenType.EndOfFile)
         {
-            ParseStatement();
+            statements.Add(ParseStatement());
         }
 
         Match(TokenType.CloseBrace);
+        return new BlockStatement(statements);
     }
 
     /// <summary>
@@ -72,16 +70,14 @@ public class Parser
     /// Правило:
     ///     statement = print_statement | expression_statement ;
     /// </summary>
-    private void ParseStatement()
+    private Statement ParseStatement()
     {
         if (IsIdentifier(_tokens.Peek(), "print"))
         {
-            ParsePrintStatement();
+            return ParsePrintStatement();
         }
-        else
-        {
-            ParseExpressionStatement();
-        }
+
+        return ParseExpressionStatement();
     }
 
     /// <summary>
@@ -89,15 +85,14 @@ public class Parser
     /// Правило:
     ///     print_statement = "print", "(", expression, ")", ";" ;
     /// </summary>
-    private void ParsePrintStatement()
+    private PrintStatement ParsePrintStatement()
     {
         MatchIdentifier("print");
         Match(TokenType.OpenParenthesis);
-        int value = ParseExpression();
+        Expression expression = ParseExpression();
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Semicolon);
-
-        _output.WriteLine(value);
+        return new PrintStatement(expression);
     }
 
     /// <summary>
@@ -105,10 +100,11 @@ public class Parser
     /// Правило:
     ///     expression_statement = expression, ";" ;
     /// </summary>
-    private void ParseExpressionStatement()
+    private ExpressionStatement ParseExpressionStatement()
     {
-        ParseExpression();
+        Expression expression = ParseExpression();
         Match(TokenType.Semicolon);
+        return new ExpressionStatement(expression);
     }
 
     /// <summary>
@@ -116,7 +112,7 @@ public class Parser
     /// Правило:
     ///     expression = additive_expression ;
     /// </summary>
-    private int ParseExpression()
+    private Expression ParseExpression()
     {
         return ParseAdditiveExpression();
     }
@@ -127,9 +123,9 @@ public class Parser
     ///     additive_expression = multiplicative_expression,
     ///         { ("+" | "-"), multiplicative_expression } ;
     /// </summary>
-    private int ParseAdditiveExpression()
+    private Expression ParseAdditiveExpression()
     {
-        int left = ParseMultiplicativeExpression();
+        Expression left = ParseMultiplicativeExpression();
 
         while (_tokens.Peek().Type == TokenType.Plus
                || _tokens.Peek().Type == TokenType.Minus)
@@ -137,18 +133,13 @@ public class Parser
             Token op = _tokens.Peek();
             _tokens.Advance();
 
-            int right = ParseMultiplicativeExpression();
+            Expression right = ParseMultiplicativeExpression();
 
-            try
-            {
-                left = op.Type == TokenType.Plus
-                    ? checked(left + right)
-                    : checked(left - right);
-            }
-            catch (OverflowException)
-            {
-                throw new ParseException("Integer overflow", op);
-            }
+            BinaryOperator operatorKind = op.Type == TokenType.Plus
+                ? BinaryOperator.Add
+                : BinaryOperator.Subtract;
+
+            left = new BinaryExpression(left, operatorKind, right);
         }
 
         return left;
@@ -160,9 +151,9 @@ public class Parser
     ///     multiplicative_expression = unary_expression,
     ///         { ("*" | "/"), unary_expression } ;
     /// </summary>
-    private int ParseMultiplicativeExpression()
+    private Expression ParseMultiplicativeExpression()
     {
-        int left = ParseUnaryExpression();
+        Expression left = ParseUnaryExpression();
 
         while (_tokens.Peek().Type == TokenType.Multiply
                || _tokens.Peek().Type == TokenType.Divide)
@@ -170,22 +161,13 @@ public class Parser
             Token op = _tokens.Peek();
             _tokens.Advance();
 
-            int right = ParseUnaryExpression();
+            Expression right = ParseUnaryExpression();
 
-            try
-            {
-                left = op.Type == TokenType.Multiply
-                    ? checked(left * right)
-                    : left / right;
-            }
-            catch (DivideByZeroException)
-            {
-                throw new ParseException("Division by zero", op);
-            }
-            catch (OverflowException)
-            {
-                throw new ParseException("Integer overflow", op);
-            }
+            BinaryOperator operatorKind = op.Type == TokenType.Multiply
+                ? BinaryOperator.Multiply
+                : BinaryOperator.Divide;
+
+            left = new BinaryExpression(left, operatorKind, right);
         }
 
         return left;
@@ -196,22 +178,13 @@ public class Parser
     /// Правило:
     ///     unary_expression = { "-" }, primary_expression ;
     /// </summary>
-    private int ParseUnaryExpression()
+    private Expression ParseUnaryExpression()
     {
         if (_tokens.Peek().Type == TokenType.Minus)
         {
-            Token op = _tokens.Peek();
             _tokens.Advance();
-            int operand = ParseUnaryExpression();
-
-            try
-            {
-                return checked(-operand);
-            }
-            catch (OverflowException)
-            {
-                throw new ParseException("Integer overflow", op);
-            }
+            Expression operand = ParseUnaryExpression();
+            return new UnaryExpression(UnaryOperator.Minus, operand);
         }
 
         return ParsePrimaryExpression();
@@ -224,22 +197,22 @@ public class Parser
     ///         | function_call
     ///         | "(", expression, ")" ;
     /// </summary>
-    private int ParsePrimaryExpression()
+    private Expression ParsePrimaryExpression()
     {
         Token t = _tokens.Peek();
 
         if (t.Type == TokenType.IntLiteral)
         {
             _tokens.Advance();
-            return t.Value!.ToInt();
+            return new IntegerLiteralExpression(t.Value!.ToInt());
         }
 
         if (t.Type == TokenType.OpenParenthesis)
         {
             _tokens.Advance();
-            int value = ParseExpression();
+            Expression expression = ParseExpression();
             Match(TokenType.CloseParenthesis);
-            return value;
+            return expression;
         }
 
         if (t.Type == TokenType.Identifier)
@@ -255,7 +228,7 @@ public class Parser
     /// Правило:
     ///     function_call = read_int_call | min_max_call | sqr_call ;
     /// </summary>
-    private int ParseFunctionCall()
+    private FunctionCallExpression ParseFunctionCall()
     {
         Token t = _tokens.Peek();
         string name = t.Value!.ToString();
@@ -267,7 +240,7 @@ public class Parser
                     _tokens.Advance();
                     Match(TokenType.OpenParenthesis);
                     Match(TokenType.CloseParenthesis);
-                    return ReadInt(t);
+                    return new ReadIntCallExpression();
                 }
 
             case "min":
@@ -275,52 +248,27 @@ public class Parser
                 {
                     _tokens.Advance();
                     Match(TokenType.OpenParenthesis);
-                    int a = ParseExpression();
+                    Expression first = ParseExpression();
                     Match(TokenType.Comma);
-                    int b = ParseExpression();
+                    Expression second = ParseExpression();
                     Match(TokenType.CloseParenthesis);
-                    return name == "min" ? Math.Min(a, b) : Math.Max(a, b);
+                    return name == "min"
+                        ? new MinCallExpression(first, second)
+                        : new MaxCallExpression(first, second);
                 }
 
             case "sqr":
                 {
                     _tokens.Advance();
                     Match(TokenType.OpenParenthesis);
-                    int x = ParseExpression();
+                    Expression argument = ParseExpression();
                     Match(TokenType.CloseParenthesis);
-                    try
-                    {
-                        return checked(x * x);
-                    }
-                    catch (OverflowException)
-                    {
-                        throw new ParseException("Integer overflow", t);
-                    }
+                    return new SqrCallExpression(argument);
                 }
 
             default:
                 throw new ParseException($"Unknown function '{name}'", t);
         }
-    }
-
-    /// <summary>
-    /// Читает одно целое число из стандартного потока ввода.
-    /// </summary>
-    private int ReadInt(Token token)
-    {
-        string? line = _input.ReadLine();
-
-        if (line is null)
-        {
-            throw new ParseException("Unexpected end of input", token);
-        }
-
-        if (!int.TryParse(line, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
-        {
-            throw new ParseException($"Invalid integer input: '{line}'", token);
-        }
-
-        return value;
     }
 
     /// <summary>

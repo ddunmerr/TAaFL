@@ -1,10 +1,12 @@
-﻿using Kitten.Parsing;
+﻿using Kitten.Ast;
+using Kitten.Execution;
+using Kitten.Parsing;
 
 namespace Kitten.Interpreter;
 
 /// <summary>
 /// Консольный интерпретатор языка Kitten.
-/// Читает исходный код из файла, выполняет его и выводит результат в стандартный поток вывода.
+/// Читает исходный код из файла, строит AST и выполняет программу.
 /// </summary>
 public static class Program
 {
@@ -33,11 +35,19 @@ public static class Program
         try
         {
             string code = File.ReadAllText(path);
-            Parser parser = new(code, input, output);
-            parser.ParseProgram();
+            Parser parser = new(code);
+            ProgramNode program = parser.ParseProgram();
+
+            AstEvaluator evaluator = new(input, output);
+            evaluator.Execute(program);
             return 0;
         }
         catch (ParseException e)
+        {
+            error.WriteLine(e.Message);
+            return 1;
+        }
+        catch (ExecutionException e)
         {
             error.WriteLine(e.Message);
             return 1;

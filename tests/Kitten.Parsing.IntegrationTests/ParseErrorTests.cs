@@ -12,7 +12,7 @@ public class ParseErrorTests
         // Arrange
         using StringReader reader = new("");
         using StringWriter writer = new();
-        Parser parser = new(source, reader, writer);
+        Parser parser = new(source);
 
         // Act
         ParseException exception = Assert.Throws<ParseException>(() => parser.ParseProgram());

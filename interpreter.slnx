@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Kitten.Ast/Kitten.Ast.csproj" Id="944bf0e5-d7f8-4833-bc7d-0db1a615fd6d" />
+    <Project Path="src/Kitten.Execution/Kitten.Execution.csproj" Id="ae570c93-7287-4f9c-abd5-aea25dbdd9c4" />
     <Project Path="src/Kitten.Interpreter/Kitten.Interpreter.csproj">
       <BuildDependency Project="src/Kitten.Lexemes/Kitten.Lexemes.csproj" />
       <BuildDependency Project="tests/Kitten.Lexemes.UnitTests/Kitten.Lexemes.UnitTests.csproj" />

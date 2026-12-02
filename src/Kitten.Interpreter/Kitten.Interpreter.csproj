@@ -7,5 +7,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\Kitten.Parsing\Kitten.Parsing.csproj" />
-    </ItemGroup>
+		<ProjectReference Include="..\Kitten.Execution\Kitten.Execution.csproj" />
+
+	</ItemGroup>
 </Project>

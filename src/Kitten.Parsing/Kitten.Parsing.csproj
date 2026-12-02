@@ -6,5 +6,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\Kitten.Lexemes\Kitten.Lexemes.csproj" />
-    </ItemGroup>
+		<ProjectReference Include="..\Kitten.Ast\Kitten.Ast.csproj" />
+	</ItemGroup>
 </Project>
