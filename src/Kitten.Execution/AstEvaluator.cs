@@ -32,19 +32,25 @@ public class AstEvaluator : IAstVisitor
         program.Accept(this);
     }
 
-    /// <summary>Выполняет функцию main.</summary>
+    /// <summary>
+    /// Выполняет функцию main.
+    /// </summary>
     public void Visit(ProgramNode node)
     {
         node.Main.Accept(this);
     }
 
-    /// <summary>Выполняет тело функции main.</summary>
+    /// <summary>
+    /// Выполняет тело функции main
+    /// </summary>
     public void Visit(MainFunctionDeclaration node)
     {
         node.Body.Accept(this);
     }
 
-    /// <summary>Выполняет инструкции блока по порядку.</summary>
+    /// <summary>
+    /// Выполняет инструкции блока по порядку.
+    /// </summary>
     public void Visit(BlockStatement node)
     {
         foreach (Statement statement in node.Statements)
@@ -53,27 +59,35 @@ public class AstEvaluator : IAstVisitor
         }
     }
 
-    /// <summary>Вычисляет выражение и выводит его значение.</summary>
+    /// <summary>
+    /// Вычисляет выражение и выводит его значение.
+    /// </summary>
     public void Visit(PrintStatement node)
     {
         node.Expression.Accept(this);
         _output.WriteLine(_values.Pop());
     }
 
-    /// <summary>Вычисляет выражение и отбрасывает результат.</summary>
+    /// <summary>
+    /// Вычисляет выражение и отбрасывает результат.
+    /// </summary>
     public void Visit(ExpressionStatement node)
     {
         node.Expression.Accept(this);
         _values.Pop();
     }
 
-    /// <summary>Кладёт значение литерала на стек.</summary>
+    /// <summary>
+    /// Кладёт значение литерала на стек.
+    /// </summary>
     public void Visit(IntegerLiteralExpression node)
     {
         _values.Push(node.Value);
     }
 
-    /// <summary>Вычисляет унарную операцию.</summary>
+    /// <summary>
+    /// Вычисляет унарную операцию.
+    /// summary>
     public void Visit(UnaryExpression node)
     {
         node.Operand.Accept(this);
@@ -81,7 +95,6 @@ public class AstEvaluator : IAstVisitor
 
         try
         {
-            // В языке пока единственный унарный оператор — минус.
             _values.Push(checked(-operand));
         }
         catch (OverflowException)
@@ -90,7 +103,9 @@ public class AstEvaluator : IAstVisitor
         }
     }
 
-    /// <summary>Вычисляет бинарную операцию над результатами операндов.</summary>
+    /// <summary>
+    /// Вычисляет бинарную операцию над результатами операндов.
+    /// </summary>
     public void Visit(BinaryExpression node)
     {
         node.Left.Accept(this);
@@ -122,7 +137,9 @@ public class AstEvaluator : IAstVisitor
         }
     }
 
-    /// <summary>Читает целое число из ввода и кладёт его на стек.</summary>
+    /// <summary>
+    /// Читает целое число из ввода и кладёт его на стек.
+    /// </summary>
     public void Visit(ReadIntCallExpression node)
     {
         string? line = _input.ReadLine();
@@ -140,7 +157,9 @@ public class AstEvaluator : IAstVisitor
         _values.Push(value);
     }
 
-    /// <summary>Вычисляет минимум двух аргументов.</summary>
+    /// <summary>
+    /// Вычисляет минимум двух аргументов.
+    /// </summary>
     public void Visit(MinCallExpression node)
     {
         node.First.Accept(this);
@@ -151,7 +170,9 @@ public class AstEvaluator : IAstVisitor
         _values.Push(Math.Min(first, second));
     }
 
-    /// <summary>Вычисляет максимум двух аргументов.</summary>
+    /// <summary>
+    /// Вычисляет максимум двух аргументов.
+    /// </summary>
     public void Visit(MaxCallExpression node)
     {
         node.First.Accept(this);
@@ -162,7 +183,9 @@ public class AstEvaluator : IAstVisitor
         _values.Push(Math.Max(first, second));
     }
 
-    /// <summary>Вычисляет квадрат аргумента.</summary>
+    /// <summary>
+    /// Вычисляет квадрат аргумента.
+    /// </summary>
     public void Visit(SqrCallExpression node)
     {
         node.Argument.Accept(this);

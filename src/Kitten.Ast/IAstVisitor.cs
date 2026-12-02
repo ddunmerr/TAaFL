@@ -2,7 +2,6 @@
 
 /// <summary>
 /// Посетитель AST языка Kitten.
-/// Обход выполняется методом двойной диспетчеризации: node.Accept(visitor).
 /// </summary>
 public interface IAstVisitor
 {
