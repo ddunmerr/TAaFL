@@ -10,7 +10,9 @@ public sealed class ExpressionStatement : Statement
         Expression = expression;
     }
 
-    /// <summary>Выражение инструкции.</summary>
+    /// <summary>
+    /// Выражение инструкции.
+    /// </summary>
     public Expression Expression { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);

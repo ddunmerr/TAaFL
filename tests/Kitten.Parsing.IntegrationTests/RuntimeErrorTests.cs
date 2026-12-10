@@ -114,6 +114,132 @@ public class RuntimeErrorTests
                 "7\n",
                 "Division by zero"
             },
+            {
+                "func main() -> void { print(x);}",
+                "",
+                "",
+                "Unknown variable 'x'"
+            },
+            {
+                "func main() -> void { x = 5;}",
+                "",
+                "",
+                "Unknown variable 'x'"
+            },
+            {
+                "func main() -> void { print(foo(1)); }",
+                "",
+                "",
+                "Unknown function 'foo'"
+            },
+            {
+                "func main() -> void {var x: int = 1; var x: int = 2;}",
+                "",
+                "",
+                "Variable 'x' is already declared"
+            },
+            {
+                "func f() -> void {} func f() -> void {} func main() -> void {}",
+                "",
+                "",
+                "Function 'f' is already declared"
+            },
+            {
+                "func f(a: int) -> int { return a; } func main() -> void { print(f(1, 2)); }",
+                "",
+                "",
+                "Wrong argument count for 'f'"
+            },
+            {
+                "func f() -> int { } func main() -> void { print(f()); }",
+                "",
+                "",
+                "Function 'f' must return a value"
+            },
+            {
+                "func f() -> int { return; } func main() -> void { print(f()); }",
+                "",
+                "",
+                "Function 'f' must return a value"
+            },
+            {
+                "func f() -> void { return 1; } func main() -> void { f(); }",
+                "",
+                "",
+                "Void function cannot return a value"
+            },
+            {
+                "func f() -> int { return x; } func main() -> void { var x: int = 5; print(f()); }",
+                "",
+                "",
+                "Unknown variable 'x'"
+            },
+            {
+                "var a: int = b; var b: int = 1; func main() -> void { }",
+                "",
+                "",
+                "Variable 'b' is not initialized"
+            },
+            {
+                "",
+                "",
+                "",
+                "Function 'main' not found"
+            },
+            {
+                "func f() -> void { }",
+                "",
+                "",
+                "Function 'main' not found"
+            },
+            {
+                "func main() -> void { print(sqr()); }",
+                "",
+                "",
+                "Wrong argument count for 'sqr'"
+            },
+            {
+                "func main() -> void { print(sqr(1, 2)); }",
+                "",
+                "",
+                "Wrong argument count for 'sqr'"
+            },
+            {
+                "func main() -> void { print(min()); }",
+                "",
+                "",
+                "Wrong argument count for 'min'"
+            },
+            {
+                "func main() -> void { print(max()); }",
+                "",
+                "",
+                "Wrong argument count for 'max'"
+            },
+            {
+                "func main() -> void { readInt(1); }",
+                "",
+                "",
+                "Wrong argument count for 'readInt'"
+            },
+            {
+                "func main() -> void { print(\"abc\"); }",
+                "",
+                "",
+                "Expected expression, got StringLiteral (abc)"
+            },
+            {
+                "func main() -> int {}",
+                "",
+                "",
+                "Function 'main' must have no parameters and return void"
+            },
+            {
+                "func readInt() -> int { return 0; } func main() -> void { }",
+                "",
+                "",
+                "Function 'readInt' is already declared"
+            },
         };
     }
 

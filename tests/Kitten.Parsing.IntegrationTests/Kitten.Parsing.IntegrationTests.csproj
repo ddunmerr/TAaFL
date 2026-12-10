@@ -24,5 +24,9 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\Kitten.Interpreter\Kitten.Interpreter.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Programs\" />
     </ItemGroup>	
 </Project>

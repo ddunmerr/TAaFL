@@ -5,13 +5,21 @@
 /// </summary>
 public sealed class ProgramNode : AstNode
 {
-    public ProgramNode(MainFunctionDeclaration main)
+    public ProgramNode(IReadOnlyList<VariableDeclaration> globals, IReadOnlyList<FunctionDeclaration> functions)
     {
-        Main = main;
+        Globals = globals;
+        Functions = functions;
     }
 
-    /// <summary>Объявление функции main.</summary>
-    public MainFunctionDeclaration Main { get; }
+    /// <summary>
+    /// Глобальные переменные в порядке объявления.
+    /// </summary>
+    public IReadOnlyList<VariableDeclaration> Globals { get; }
+
+    /// <summary
+    /// >Объявления функций.
+    /// </summary>
+    public IReadOnlyList<FunctionDeclaration> Functions { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }

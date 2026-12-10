@@ -5,6 +5,8 @@
 /// </summary>
 public enum UnaryOperator
 {
-    /// <summary>Унарный минус.</summary>
+    /// <summary>
+    /// Унарный минус.
+    /// </summary>
     Minus,
 }

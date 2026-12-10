@@ -11,10 +11,14 @@ public sealed class UnaryExpression : Expression
         Operand = operand;
     }
 
-    /// <summary>Вид унарного оператора.</summary>
+    /// <summary>
+    /// Вид унарного оператора.
+    /// </summary>
     public UnaryOperator Operator { get; }
 
-    /// <summary>Операнд.</summary>
+    /// <summary>
+    /// Операнд.
+    /// </summary>
     public Expression Operand { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);

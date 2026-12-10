@@ -24,26 +24,94 @@ public class Parser
     /// </summary>
     public ProgramNode ParseProgram()
     {
-        MainFunctionDeclaration main = ParseMainFunctionDeclaration();
+        List<VariableDeclaration> globals = new();
+        List<FunctionDeclaration> functions = new();
+
+        while (_tokens.Peek().Type != TokenType.EndOfFile)
+        {
+            if (_tokens.Peek().Type == TokenType.Var)
+            {
+                globals.Add(ParseVariableDeclaration());
+            }
+            else if (_tokens.Peek().Type == TokenType.Func)
+            {
+                functions.Add(ParseFunctionDeclaration());
+            }
+            else
+            {
+                throw new ParseException($"Expected declaration, got {_tokens.Peek()}", _tokens.Peek());
+            }
+        }
+
         Match(TokenType.EndOfFile);
-        return new ProgramNode(main);
+        return new ProgramNode(globals, functions);
     }
 
     /// <summary>
-    /// Разбирает объявление функции main.
-    /// Правило:
-    ///     main_function_declaration = "func", "main", "(", ")", "->", "void", block ;
+    /// Правило: variable_declaration = "var", identifier, ":", "int", "=", expression, ";" ;
     /// </summary>
-    private MainFunctionDeclaration ParseMainFunctionDeclaration()
+    private VariableDeclaration ParseVariableDeclaration()
+    {
+        Match(TokenType.Var);
+        Token name = Match(TokenType.Identifier);
+        string nameText = name.Value!.ToString();
+        Match(TokenType.Colon);
+        Match(TokenType.Int);
+        Match(TokenType.Assign);
+        Expression initializer = ParseExpression();
+        Match(TokenType.Semicolon);
+        return new VariableDeclaration(nameText, initializer);
+    }
+
+    /// <summary>
+    /// Правило: function_declaration = "func", identifier, "(", [ parameter_list ], ")", "->", result_type, block ;
+    /// </summary>
+    private FunctionDeclaration ParseFunctionDeclaration()
     {
         Match(TokenType.Func);
-        MatchIdentifier("main");
+        Token name = Match(TokenType.Identifier);
+        string nameText = name.Value!.ToString();
         Match(TokenType.OpenParenthesis);
+
+        List<string> parameters = new();
+        if (_tokens.Peek().Type != TokenType.CloseParenthesis)
+        {
+            parameters.Add(ParseParameter());
+            while (_tokens.Peek().Type == TokenType.Comma)
+            {
+                _tokens.Advance();
+                parameters.Add(ParseParameter());
+            }
+        }
+
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Arrow);
-        Match(TokenType.Void);
+
+        bool returnsValue;
+        if (_tokens.Peek().Type == TokenType.Int)
+        {
+            _tokens.Advance();
+            returnsValue = true;
+        }
+        else
+        {
+            Match(TokenType.Void);
+            returnsValue = false;
+        }
+
         BlockStatement body = ParseBlock();
-        return new MainFunctionDeclaration(body);
+        return new FunctionDeclaration(nameText, parameters, returnsValue, body);
+    }
+
+    /// <summary>
+    /// Правило: parameter = identifier, ":", "int" ;
+    /// </summary>
+    private string ParseParameter()
+    {
+        Token name = Match(TokenType.Identifier);
+        Match(TokenType.Colon);
+        Match(TokenType.Int);
+        return name.Value!.ToString();
     }
 
     /// <summary>
@@ -54,7 +122,6 @@ public class Parser
     private BlockStatement ParseBlock()
     {
         Match(TokenType.OpenBrace);
-
         List<Statement> statements = new();
         while (_tokens.Peek().Type != TokenType.CloseBrace && _tokens.Peek().Type != TokenType.EndOfFile)
         {
@@ -68,31 +135,37 @@ public class Parser
     /// <summary>
     /// Разбирает инструкцию.
     /// Правило:
-    ///     statement = print_statement | expression_statement ;
+    ///     statement = variable_declaration | return_statement | expression_statement ;
     /// </summary>
     private Statement ParseStatement()
     {
-        if (IsIdentifier(_tokens.Peek(), "print"))
+        if (_tokens.Peek().Type == TokenType.Var)
         {
-            return ParsePrintStatement();
+            return ParseVariableDeclaration();
+        }
+
+        if (_tokens.Peek().Type == TokenType.Return)
+        {
+            return ParseReturnStatement();
         }
 
         return ParseExpressionStatement();
     }
 
     /// <summary>
-    /// Разбирает инструкцию вывода числа.
-    /// Правило:
-    ///     print_statement = "print", "(", expression, ")", ";" ;
+    /// Правило: return_statement = "return", [ expression ], ";" ;
     /// </summary>
-    private PrintStatement ParsePrintStatement()
+    private ReturnStatement ParseReturnStatement()
     {
-        MatchIdentifier("print");
-        Match(TokenType.OpenParenthesis);
-        Expression expression = ParseExpression();
-        Match(TokenType.CloseParenthesis);
+        Match(TokenType.Return);
+        Expression? value = null;
+        if (_tokens.Peek().Type != TokenType.Semicolon)
+        {
+            value = ParseExpression();
+        }
+
         Match(TokenType.Semicolon);
-        return new PrintStatement(expression);
+        return new ReturnStatement(value);
     }
 
     /// <summary>
@@ -110,11 +183,34 @@ public class Parser
     /// <summary>
     /// Разбирает и вычисляет выражение.
     /// Правило:
-    ///     expression = additive_expression ;
+    ///     expression = assignment_expression ;
     /// </summary>
     private Expression ParseExpression()
     {
-        return ParseAdditiveExpression();
+        return ParseAssignmentExpression();
+    }
+
+    /// <summary>
+    /// Правило: assignment_expression = additive_expression, [ "=", assignment_expression ] ;
+    /// Левая часть обязана быть именем переменной. Правая ассоциативность.
+    /// </summary>
+    private Expression ParseAssignmentExpression()
+    {
+        Expression left = ParseAdditiveExpression();
+
+        if (_tokens.Peek().Type == TokenType.Assign)
+        {
+            if (left is not VariableReferenceExpression target)
+            {
+                throw new ParseException("Invalid assignment target", _tokens.Peek());
+            }
+
+            _tokens.Advance();
+            Expression value = ParseAssignmentExpression();
+            return new AssignmentExpression(target.Name, value);
+        }
+
+        return left;
     }
 
     /// <summary>
@@ -217,58 +313,31 @@ public class Parser
 
         if (t.Type == TokenType.Identifier)
         {
-            return ParseFunctionCall();
+            _tokens.Advance();
+            string name = t.Value!.ToString();
+
+            if (_tokens.Peek().Type == TokenType.OpenParenthesis)
+            {
+                _tokens.Advance();
+                List<Expression> arguments = new();
+                if (_tokens.Peek().Type != TokenType.CloseParenthesis)
+                {
+                    arguments.Add(ParseExpression());
+                    while (_tokens.Peek().Type == TokenType.Comma)
+                    {
+                        _tokens.Advance();
+                        arguments.Add(ParseExpression());
+                    }
+                }
+
+                Match(TokenType.CloseParenthesis);
+                return new FunctionCallExpression(name, arguments);
+            }
+
+            return new VariableReferenceExpression(name);
         }
 
         throw new ParseException($"Expected expression, got {t}", t);
-    }
-
-    /// <summary>
-    /// Разбирает и выполняет вызов встроенной функции.
-    /// Правило:
-    ///     function_call = read_int_call | min_max_call | sqr_call ;
-    /// </summary>
-    private FunctionCallExpression ParseFunctionCall()
-    {
-        Token t = _tokens.Peek();
-        string name = t.Value!.ToString();
-
-        switch (name)
-        {
-            case "readInt":
-                {
-                    _tokens.Advance();
-                    Match(TokenType.OpenParenthesis);
-                    Match(TokenType.CloseParenthesis);
-                    return new ReadIntCallExpression();
-                }
-
-            case "min":
-            case "max":
-                {
-                    _tokens.Advance();
-                    Match(TokenType.OpenParenthesis);
-                    Expression first = ParseExpression();
-                    Match(TokenType.Comma);
-                    Expression second = ParseExpression();
-                    Match(TokenType.CloseParenthesis);
-                    return name == "min"
-                        ? new MinCallExpression(first, second)
-                        : new MaxCallExpression(first, second);
-                }
-
-            case "sqr":
-                {
-                    _tokens.Advance();
-                    Match(TokenType.OpenParenthesis);
-                    Expression argument = ParseExpression();
-                    Match(TokenType.CloseParenthesis);
-                    return new SqrCallExpression(argument);
-                }
-
-            default:
-                throw new ParseException($"Unknown function '{name}'", t);
-        }
     }
 
     /// <summary>

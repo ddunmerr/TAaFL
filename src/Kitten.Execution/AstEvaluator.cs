@@ -6,17 +6,16 @@ namespace Kitten.Execution;
 
 /// <summary>
 /// Вычислитель AST языка Kitten.
-/// Обходит дерево и вычисляет выражения стековым методом:
-/// каждый узел выражения кладёт результат на вершину стека значений,
-/// а родительский узел снимает результаты операндов и кладёт свой результат.
-/// После выполнения каждой инструкции стек пуст.
-/// Ввод-вывод делегируется внедрённым зависимостям.
+/// Обходит дерево посетителем, вычисляет выражения стековым методом
 /// </summary>
 public class AstEvaluator : IAstVisitor
 {
     private readonly Stack<int> _values = new();
     private readonly TextReader _input;
     private readonly TextWriter _output;
+    private readonly Dictionary<string, FunctionDeclaration> _functions = new();
+    private readonly Dictionary<string, int?> _globals = new();
+    private readonly Stack<CallFrame> _frames = new();
 
     public AstEvaluator(TextReader input, TextWriter output)
     {
@@ -33,39 +32,116 @@ public class AstEvaluator : IAstVisitor
     }
 
     /// <summary>
-    /// Выполняет функцию main.
+    /// Регистрирует функции, инициализирует глобальные переменные, вызывает main.
     /// </summary>
     public void Visit(ProgramNode node)
     {
-        node.Main.Accept(this);
+        foreach (FunctionDeclaration function in node.Functions)
+        {
+            if (Builtins.Names.Contains(function.Name) || _functions.ContainsKey(function.Name))
+            {
+                throw new ExecutionException($"Function '{function.Name}' is already declared");
+            }
+
+            _functions[function.Name] = function;
+        }
+
+        if (!_functions.TryGetValue("main", out FunctionDeclaration? main))
+        {
+            throw new ExecutionException("Function 'main' not found");
+        }
+
+        if (main.Parameters.Count != 0 || main.ReturnsValue)
+        {
+            throw new ExecutionException("Function 'main' must have no parameters and return void");
+        }
+
+        foreach (VariableDeclaration global in node.Globals)
+        {
+            if (_globals.ContainsKey(global.Name))
+            {
+                throw new ExecutionException($"Variable '{global.Name}' is already declared");
+            }
+
+            _globals[global.Name] = null;
+        }
+
+        _frames.Push(new CallFrame(false, string.Empty));
+        foreach (VariableDeclaration global in node.Globals)
+        {
+            global.Initializer.Accept(this);
+            _globals[global.Name] = _values.Pop();
+        }
+
+        _frames.Pop();
+
+        CallUserFunction("main", main, new List<int>());
     }
 
     /// <summary>
-    /// Выполняет тело функции main
+    /// Объявления функций регистрируются в Visit(ProgramNode) и не выполняются как инструкции.
     /// </summary>
-    public void Visit(MainFunctionDeclaration node)
+    public void Visit(FunctionDeclaration node)
     {
-        node.Body.Accept(this);
     }
 
     /// <summary>
-    /// Выполняет инструкции блока по порядку.
+    /// Вычисляет инициализатор и объявляет переменную в текущей области.
+    /// </summary>
+    public void Visit(VariableDeclaration node)
+    {
+        node.Initializer.Accept(this);
+        int value = _values.Pop();
+        DeclareVariable(node.Name, value);
+    }
+
+    /// <summary>
+    /// Выполняет инструкции блока.
     /// </summary>
     public void Visit(BlockStatement node)
     {
+        CallFrame frame = _frames.Peek();
+        frame.Scopes.Push(new Dictionary<string, int>());
+
         foreach (Statement statement in node.Statements)
         {
+            if (frame.HasReturned)
+            {
+                break;
+            }
+
             statement.Accept(this);
         }
+
+        frame.Scopes.Pop();
     }
 
     /// <summary>
-    /// Вычисляет выражение и выводит его значение.
+    /// Выполняет возврат из функции.
     /// </summary>
-    public void Visit(PrintStatement node)
+    public void Visit(ReturnStatement node)
     {
-        node.Expression.Accept(this);
-        _output.WriteLine(_values.Pop());
+        CallFrame frame = _frames.Peek();
+
+        if (node.Value is null)
+        {
+            if (frame.ReturnsValue)
+            {
+                throw new ExecutionException($"Function '{frame.Name}' must return a value");
+            }
+        }
+        else
+        {
+            if (!frame.ReturnsValue)
+            {
+                throw new ExecutionException("Void function cannot return a value");
+            }
+
+            node.Value.Accept(this);
+            frame.ReturnValue = _values.Pop();
+        }
+
+        frame.HasReturned = true;
     }
 
     /// <summary>
@@ -73,8 +149,12 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(ExpressionStatement node)
     {
+        int depth = _values.Count;
         node.Expression.Accept(this);
-        _values.Pop();
+        while (_values.Count > depth)
+        {
+            _values.Pop();
+        }
     }
 
     /// <summary>
@@ -138,12 +218,220 @@ public class AstEvaluator : IAstVisitor
     }
 
     /// <summary>
-    /// Читает целое число из ввода и кладёт его на стек.
+    /// Кладёт значение переменной на стек.
     /// </summary>
-    public void Visit(ReadIntCallExpression node)
+    public void Visit(VariableReferenceExpression node)
+    {
+        _values.Push(LookupVariable(node.Name));
+    }
+
+    /// <summary>
+    /// Присваивает значение переменной.
+    /// </summary>
+    public void Visit(AssignmentExpression node)
+    {
+        node.Value.Accept(this);
+        int value = _values.Pop();
+        AssignVariable(node.Name, value);
+        _values.Push(value);
+    }
+
+    /// <summary>
+    /// Вызывает встроенную или пользовательскую функцию.
+    /// </summary>
+    public void Visit(FunctionCallExpression node)
+    {
+        if (Builtins.Names.Contains(node.Name))
+        {
+            InvokeBuiltin(node);
+        }
+        else if (_functions.TryGetValue(node.Name, out FunctionDeclaration? function))
+        {
+            if (node.Arguments.Count != function.Parameters.Count)
+            {
+                throw new ExecutionException($"Wrong argument count for '{node.Name}'");
+            }
+
+            List<int> arguments = EvaluateArguments(node);
+            CallUserFunction(node.Name, function, arguments);
+        }
+        else
+        {
+            throw new ExecutionException($"Unknown function '{node.Name}'");
+        }
+    }
+
+    private void InvokeBuiltin(FunctionCallExpression node)
+    {
+        int count = node.Arguments.Count;
+        switch (node.Name)
+        {
+            case "print":
+            case "sqr":
+                if (count != 1)
+                {
+                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
+                }
+
+                break;
+            case "readInt":
+                if (count != 0)
+                {
+                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
+                }
+
+                break;
+            case "min":
+            case "max":
+                if (count < 1)
+                {
+                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
+                }
+
+                break;
+        }
+
+        List<int> args = EvaluateArguments(node);
+
+        switch (node.Name)
+        {
+            case "print":
+                _output.WriteLine(args[0]);
+                break;
+            case "readInt":
+                _values.Push(ReadInt());
+                break;
+            case "sqr":
+                try
+                {
+                    _values.Push(checked(args[0] * args[0]));
+                }
+                catch (OverflowException)
+                {
+                    throw new ExecutionException("Integer overflow");
+                }
+
+                break;
+            case "min":
+            case "max":
+                int result = args[0];
+                for (int i = 1; i < args.Count; i++)
+                {
+                    result = node.Name == "min" ? Math.Min(result, args[i]) : Math.Max(result, args[i]);
+                }
+
+                _values.Push(result);
+                break;
+        }
+    }
+
+    private void CallUserFunction(string name, FunctionDeclaration function, List<int> arguments)
+    {
+        CallFrame frame = new(function.ReturnsValue, name);
+        Dictionary<string, int> parameters = new();
+        for (int i = 0; i < function.Parameters.Count; i++)
+        {
+            string parameter = function.Parameters[i];
+            if (parameters.ContainsKey(parameter))
+            {
+                throw new ExecutionException($"Variable '{parameter}' is already declared");
+            }
+
+            parameters[parameter] = arguments[i];
+        }
+
+        frame.Scopes.Push(parameters);
+        _frames.Push(frame);
+
+        function.Body.Accept(this);
+
+        _frames.Pop();
+
+        if (function.ReturnsValue)
+        {
+            if (!frame.HasReturned)
+            {
+                throw new ExecutionException($"Function '{name}' must return a value");
+            }
+
+            _values.Push(frame.ReturnValue);
+        }
+    }
+
+    private List<int> EvaluateArguments(FunctionCallExpression node)
+    {
+        foreach (Expression argument in node.Arguments)
+        {
+            argument.Accept(this);
+        }
+
+        List<int> values = new();
+        for (int i = 0; i < node.Arguments.Count; i++)
+        {
+            values.Add(_values.Pop());
+        }
+
+        values.Reverse();
+        return values;
+    }
+
+    private void DeclareVariable(string name, int value)
+    {
+        Dictionary<string, int> scope = _frames.Peek().Scopes.Peek();
+        if (scope.ContainsKey(name))
+        {
+            throw new ExecutionException($"Variable '{name}' is already declared");
+        }
+
+        scope[name] = value;
+    }
+
+    private int LookupVariable(string name)
+    {
+        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        {
+            if (scope.TryGetValue(name, out int value))
+            {
+                return value;
+            }
+        }
+
+        if (_globals.TryGetValue(name, out int? global))
+        {
+            if (global is null)
+            {
+                throw new ExecutionException($"Variable '{name}' is not initialized");
+            }
+
+            return global.Value;
+        }
+
+        throw new ExecutionException($"Unknown variable '{name}'");
+    }
+
+    private void AssignVariable(string name, int value)
+    {
+        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        {
+            if (scope.ContainsKey(name))
+            {
+                scope[name] = value;
+                return;
+            }
+        }
+
+        if (_globals.ContainsKey(name))
+        {
+            _globals[name] = value;
+            return;
+        }
+
+        throw new ExecutionException($"Unknown variable '{name}'");
+    }
+
+    private int ReadInt()
     {
         string? line = _input.ReadLine();
-
         if (line is null)
         {
             throw new ExecutionException("Unexpected end of input");
@@ -154,50 +442,25 @@ public class AstEvaluator : IAstVisitor
             throw new ExecutionException($"Invalid integer input: '{line}'");
         }
 
-        _values.Push(value);
+        return value;
     }
 
-    /// <summary>
-    /// Вычисляет минимум двух аргументов.
-    /// </summary>
-    public void Visit(MinCallExpression node)
+    private sealed class CallFrame
     {
-        node.First.Accept(this);
-        node.Second.Accept(this);
-
-        int second = _values.Pop();
-        int first = _values.Pop();
-        _values.Push(Math.Min(first, second));
-    }
-
-    /// <summary>
-    /// Вычисляет максимум двух аргументов.
-    /// </summary>
-    public void Visit(MaxCallExpression node)
-    {
-        node.First.Accept(this);
-        node.Second.Accept(this);
-
-        int second = _values.Pop();
-        int first = _values.Pop();
-        _values.Push(Math.Max(first, second));
-    }
-
-    /// <summary>
-    /// Вычисляет квадрат аргумента.
-    /// </summary>
-    public void Visit(SqrCallExpression node)
-    {
-        node.Argument.Accept(this);
-        int x = _values.Pop();
-
-        try
+        public CallFrame(bool returnsValue, string name)
         {
-            _values.Push(checked(x * x));
+            ReturnsValue = returnsValue;
+            Name = name;
         }
-        catch (OverflowException)
-        {
-            throw new ExecutionException("Integer overflow");
-        }
+
+        public Stack<Dictionary<string, int>> Scopes { get; } = new();
+
+        public bool ReturnsValue { get; }
+
+        public string Name { get; }
+
+        public bool HasReturned { get; set; }
+
+        public int ReturnValue { get; set; }
     }
 }

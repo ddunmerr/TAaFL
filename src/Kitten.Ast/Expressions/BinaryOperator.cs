@@ -5,15 +5,23 @@
 /// </summary>
 public enum BinaryOperator
 {
-    /// <summary>Сложение.</summary>
+    /// <summary>
+    /// Сложение.
+    /// </summary>
     Add,
 
-    /// <summary>Вычитание.</summary>
+    /// <summary>
+    /// Вычитание.
+    /// </summary>
     Subtract,
 
-    /// <summary>Умножение.</summary>
+    /// <summary>
+    /// Умножение.
+    /// </summary>
     Multiply,
 
-    /// <summary>Деление нацело.</summary>
+    /// <summary>
+    /// Деление нацело.
+    /// summary>
     Divide,
 }

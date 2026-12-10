@@ -65,8 +65,6 @@ Kitten — минималистичный императивный учебны�
 **Литералы строк.** Литерал строки — это последовательность символов Unicode и escape-последовательностей, заключённая в двойные кавычки `"..."`. Поддерживаются escape-последовательности: `\n` (перевод строки), `\"` (двойная кавычка) и `\\` (обратный слеш).   
 Строковый литерал может занимать несколько строк.
 
-
-
 ### Операторы
 
 `=`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&`, `|`, `!`, `+`, `-`, `*`, `/`
@@ -87,27 +85,42 @@ Kitten — минималистичный императивный учебны�
 Грамматика ниже описывает только подмножество языка, реализуемое в текущей итерации.
 
 ```ebnf
-(* Программа: точка входа — функция main *)
-program = main_function_declaration, end_of_file ;
+(* Программа: список объявлений; точка входа — функция main *)
+program = { declaration }, end_of_file ;
 
-(* Объявление функции main: func main() -> void { ... } *)
-main_function_declaration = "func", "main", "(", ")", "->", "void", block ;
+declaration = variable_declaration
+    | function_declaration ;
+
+(* Объявление переменной с обязательной инициализацией *)
+variable_declaration = "var", identifier, ":", "int", "=", expression, ";" ;
+
+(* Объявление функции: с параметрами или без, с результатом или без *)
+function_declaration = "func", identifier, "(", [ parameter_list ], ")",
+    "->", result_type, block ;
+
+parameter_list = parameter, { ",", parameter } ;
+
+parameter = identifier, ":", "int" ;
+
+result_type = "int" | "void" ;
 
 (* Блок инструкций *)
 block = "{", { statement }, "}" ;
 
-(* Инструкция: вывод числа или выражение *)
-statement = print_statement
+(* Инструкция *)
+statement = variable_declaration
+    | return_statement
     | expression_statement ;
 
-(* Вывод в стандартный поток вывода*)
-print_statement = "print", "(", expression, ")", ";" ;
+return_statement = "return", [ expression ], ";" ;
 
-(* Выражение как инструкция *)
 expression_statement = expression, ";" ;
 
 (* Выражения *)
-expression = additive_expression ;
+expression = assignment_expression ;
+
+(* Присваивание правоассоциативно; левая часть обязана быть именем переменной *)
+assignment_expression = additive_expression, [ "=", assignment_expression ] ;
 
 additive_expression = multiplicative_expression,
     { ("+" | "-"), multiplicative_expression } ;
@@ -118,17 +131,13 @@ multiplicative_expression = unary_expression,
 unary_expression = { "-" }, primary_expression ;
 
 primary_expression = integer_literal
-    | function_call
+    | identifier, [ call_arguments ]
     | "(", expression, ")" ;
 
-(* Вызов встроенной функции *)
-function_call = read_int_call | min_max_call | sqr_call ;
+call_arguments = "(", [ argument_list ], ")" ;
 
-read_int_call = "readInt", "(", ")" ;
+argument_list = expression, { ",", expression } ;
 
-min_max_call = ("min" | "max"), "(", expression, ",", expression, ")" ;
-
-sqr_call = "sqr", "(", expression, ")" ;
 ```
 
 ### Ассоциативность операторов
@@ -142,7 +151,7 @@ sqr_call = "sqr", "(", expression, ")" ;
 | Функция | Описание |
 | :--- | :--- |
 | `print(expression);` | Выводит значение выражения с переводом строки |
-| `min(int, int)` | Вычисляет минимум из двух чисел |
-| `max(int, int)` | Вычисляет максимум из двух чисел |
+| `min(int, ...)` | Вычисляет минимум из произвольного количества чисел |
+| `max(int, int)` | Вычисляет максимум из произвольного количества чисел |
 | `sqr(int)` | Вычисляет квадрат числа |
 | `readInt()` | Cчитывает целое число из стандартного ввода |

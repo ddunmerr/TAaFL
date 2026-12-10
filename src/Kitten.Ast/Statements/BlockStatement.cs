@@ -10,7 +10,9 @@ public sealed class BlockStatement : Statement
         Statements = statements;
     }
 
-    /// <summary>Инструкции блока в порядке следования.</summary>
+    /// <summary>
+    /// Инструкции блока.
+    /// </summary>
     public IReadOnlyList<Statement> Statements { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);

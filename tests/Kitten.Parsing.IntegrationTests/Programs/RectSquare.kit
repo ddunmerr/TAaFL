@@ -1,0 +1,15 @@
+func abs(x: int) -> int {
+    return max(x, -x);
+}
+
+func rectArea(x1: int, y1: int, x2: int, y2: int) -> int {
+    return abs(x2 - x1) * abs(y2 - y1);
+}
+
+func main() -> void {
+    var x1: int = readInt();
+    var y1: int = readInt();
+    var x2: int = readInt();
+    var y2: int = readInt();
+    print(rectArea(x1, y1, x2, y2));
+}
