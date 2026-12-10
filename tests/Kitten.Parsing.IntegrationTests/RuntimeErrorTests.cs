@@ -234,6 +234,42 @@ public class RuntimeErrorTests
                 "",
                 "Function 'readInt' is already declared"
             },
+            {
+                "func foo() -> int { return 10; } func main() -> void { print(foo); }",
+                "",
+                "",
+                "'foo' is a function, not a variable"
+            },
+            {
+                "func main() -> void { var foo: int = 5; foo(); }",
+                "",
+                "",
+                "'foo' is a variable, not a function"
+            },
+            {
+                "func foo() -> int { return 10; } var foo: int = 5; func main() -> void { }",
+                "",
+                "",
+                "Name 'foo' is already declared"
+            },
+            {
+                "var foo: int = 5; func foo() -> int { return 10; } func main() -> void { }",
+                "",
+                "",
+                "Name 'foo' is already declared"
+            },
+            {
+                "var x: int = 5; func main() -> void { var x: int = x + 1; print(x); }",
+                "",
+                "",
+                "Variable 'x' is used before initialization"
+            },
+            {
+                "func main() -> void { var x: int = x + 1; print(x); }",
+                "",
+                "",
+                "Variable 'x' is used before initialization"
+            },
         };
     }
 

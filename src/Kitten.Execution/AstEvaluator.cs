@@ -16,6 +16,7 @@ public class AstEvaluator : IAstVisitor
     private readonly Dictionary<string, FunctionDeclaration> _functions = new();
     private readonly Dictionary<string, int?> _globals = new();
     private readonly Stack<CallFrame> _frames = new();
+    private readonly HashSet<string> _initializing = new();
 
     public AstEvaluator(TextReader input, TextWriter output)
     {
@@ -38,12 +39,32 @@ public class AstEvaluator : IAstVisitor
     {
         foreach (FunctionDeclaration function in node.Functions)
         {
-            if (Builtins.Names.Contains(function.Name) || _functions.ContainsKey(function.Name))
+            if (Builtins.Names.Contains(function.Name))
+            {
+                throw new ExecutionException($"Function '{function.Name}' is already declared");
+            }
+
+            if (_functions.ContainsKey(function.Name))
             {
                 throw new ExecutionException($"Function '{function.Name}' is already declared");
             }
 
             _functions[function.Name] = function;
+        }
+
+        foreach (VariableDeclaration global in node.Globals)
+        {
+            if (_globals.ContainsKey(global.Name))
+            {
+                throw new ExecutionException($"Variable '{global.Name}' is already declared");
+            }
+
+            if (_functions.ContainsKey(global.Name))
+            {
+                throw new ExecutionException($"Name '{global.Name}' is already declared");
+            }
+
+            _globals[global.Name] = null;
         }
 
         if (!_functions.TryGetValue("main", out FunctionDeclaration? main))
@@ -54,16 +75,6 @@ public class AstEvaluator : IAstVisitor
         if (main.Parameters.Count != 0 || main.ReturnsValue)
         {
             throw new ExecutionException("Function 'main' must have no parameters and return void");
-        }
-
-        foreach (VariableDeclaration global in node.Globals)
-        {
-            if (_globals.ContainsKey(global.Name))
-            {
-                throw new ExecutionException($"Variable '{global.Name}' is already declared");
-            }
-
-            _globals[global.Name] = null;
         }
 
         _frames.Push(new CallFrame(false, string.Empty));
@@ -90,9 +101,21 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(VariableDeclaration node)
     {
-        node.Initializer.Accept(this);
-        int value = _values.Pop();
-        DeclareVariable(node.Name, value);
+        if (!_initializing.Add(node.Name))
+        {
+            throw new ExecutionException($"Variable '{node.Name}' is already being initialized");
+        }
+
+        try
+        {
+            node.Initializer.Accept(this);
+            int value = _values.Pop();
+            DeclareVariable(node.Name, value);
+        }
+        finally
+        {
+            _initializing.Remove(node.Name);
+        }
     }
 
     /// <summary>
@@ -241,6 +264,19 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(FunctionCallExpression node)
     {
+        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        {
+            if (scope.ContainsKey(node.Name))
+            {
+                throw new ExecutionException($"'{node.Name}' is a variable, not a function");
+            }
+        }
+
+        if (_globals.ContainsKey(node.Name))
+        {
+            throw new ExecutionException($"'{node.Name}' is a variable, not a function");
+        }
+
         if (Builtins.Names.Contains(node.Name))
         {
             InvokeBuiltin(node);
@@ -388,6 +424,11 @@ public class AstEvaluator : IAstVisitor
 
     private int LookupVariable(string name)
     {
+        if (_initializing.Contains(name))
+        {
+            throw new ExecutionException($"Variable '{name}' is used before initialization");
+        }
+
         foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
         {
             if (scope.TryGetValue(name, out int value))
@@ -404,6 +445,11 @@ public class AstEvaluator : IAstVisitor
             }
 
             return global.Value;
+        }
+
+        if (_functions.ContainsKey(name) || Builtins.Names.Contains(name))
+        {
+            throw new ExecutionException($"'{name}' is a function, not a variable");
         }
 
         throw new ExecutionException($"Unknown variable '{name}'");

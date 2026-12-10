@@ -269,6 +269,11 @@ public class ProgramExecutionTests
                 "1\n"
             },
             {
+                "var x: int = 1; func main() -> void { var x: int = 5; print(x); }",
+                "",
+                "5\n"
+            },
+            {
                 "var c: int = 0; func inc() -> void { c = c + 1; } func main() -> void { inc(); inc(); print(c); }",
                 "",
                 "2\n"
@@ -279,9 +284,9 @@ public class ProgramExecutionTests
                 "4\n"
             },
             {
-                "var x: int = 5; func main() -> void { var x: int = x + 1; print(x); }",
+                "func foo() -> int { return 10; } func main() -> void { var foo: int = 5; print(foo); }",
                 "",
-                "6\n"
+                "5\n"
             },
         };
     }
