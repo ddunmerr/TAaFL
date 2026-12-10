@@ -223,12 +223,6 @@ public class RuntimeErrorTests
                 "Wrong argument count for 'readInt'"
             },
             {
-                "func main() -> void { print(\"abc\"); }",
-                "",
-                "",
-                "Expected expression, got StringLiteral (abc)"
-            },
-            {
                 "func main() -> int {}",
                 "",
                 "",

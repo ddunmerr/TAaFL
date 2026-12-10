@@ -1,0 +1,12 @@
+func sumAP(a: int, d: int, n: int) -> int
+{
+    return n * (2 * a + (n - 1) * d) / 2;
+}
+
+func main() -> void
+{
+    var a: int = readInt();
+    var d: int = readInt();
+    var n: int = readInt();
+    print(sumAP(a, d, n));
+}
