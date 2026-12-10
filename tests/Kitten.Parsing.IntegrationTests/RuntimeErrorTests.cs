@@ -270,6 +270,42 @@ public class RuntimeErrorTests
                 "",
                 "Variable 'x' is used before initialization"
             },
+            {
+                "var print: int = 5; func main() -> void { }",
+                "",
+                "",
+                "Name 'print' is reserved"
+            },
+            {
+                "func main() -> void { var print: int = 5; }",
+                "",
+                "",
+                "Name 'print' is reserved"
+            },
+            {
+                "func f(print: int) -> void { } func main() -> void { f(1); }",
+                "",
+                "",
+                "Name 'print' is reserved"
+            },
+            {
+                "func main() -> void { var x: int = print(5); }",
+                "",
+                "5\n",
+                "Expression does not produce a value"
+            },
+            {
+                "func foo() -> void { } func main() -> void { print(1 + foo()); }",
+                "",
+                "",
+                "Expression does not produce a value"
+            },
+            {
+                "func f() -> void { } func main() -> void { var x: int = f(); }",
+                "",
+                "",
+                "Expression does not produce a value"
+            },
         };
     }
 

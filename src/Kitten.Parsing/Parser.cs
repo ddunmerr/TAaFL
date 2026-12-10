@@ -355,29 +355,4 @@ public class Parser
         _tokens.Advance();
         return t;
     }
-
-    /// <summary>
-    /// Читает идентификатор с ожидаемым текстом либо бросает исключение.
-    /// </summary>
-    private Token MatchIdentifier(string name)
-    {
-        Token t = _tokens.Peek();
-
-        if (!IsIdentifier(t, name))
-        {
-            throw new ParseException($"Expected '{name}', got {t}", t);
-        }
-
-        _tokens.Advance();
-        return t;
-    }
-
-    /// <summary>
-    /// Проверяет, что токен является идентификатором с указанным текстом.
-    /// </summary>
-    private static bool IsIdentifier(Token token, string name)
-    {
-        return token.Type == TokenType.Identifier
-            && token.Value?.ToString() == name;
-    }
 }

@@ -54,6 +54,11 @@ public class AstEvaluator : IAstVisitor
 
         foreach (VariableDeclaration global in node.Globals)
         {
+            if (Builtins.Names.Contains(global.Name))
+            {
+                throw new ExecutionException($"Name '{global.Name}' is reserved");
+            }
+
             if (_globals.ContainsKey(global.Name))
             {
                 throw new ExecutionException($"Variable '{global.Name}' is already declared");
@@ -80,8 +85,7 @@ public class AstEvaluator : IAstVisitor
         _frames.Push(new CallFrame(false, string.Empty));
         foreach (VariableDeclaration global in node.Globals)
         {
-            global.Initializer.Accept(this);
-            _globals[global.Name] = _values.Pop();
+            _globals[global.Name] = EvaluateValue(global.Initializer);
         }
 
         _frames.Pop();
@@ -108,8 +112,7 @@ public class AstEvaluator : IAstVisitor
 
         try
         {
-            node.Initializer.Accept(this);
-            int value = _values.Pop();
+            int value = EvaluateValue(node.Initializer);
             DeclareVariable(node.Name, value);
         }
         finally
@@ -160,8 +163,7 @@ public class AstEvaluator : IAstVisitor
                 throw new ExecutionException("Void function cannot return a value");
             }
 
-            node.Value.Accept(this);
-            frame.ReturnValue = _values.Pop();
+            frame.ReturnValue = EvaluateValue(node.Value);
         }
 
         frame.HasReturned = true;
@@ -193,8 +195,7 @@ public class AstEvaluator : IAstVisitor
     /// summary>
     public void Visit(UnaryExpression node)
     {
-        node.Operand.Accept(this);
-        int operand = _values.Pop();
+        int operand = EvaluateValue(node.Operand);
 
         try
         {
@@ -211,11 +212,8 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(BinaryExpression node)
     {
-        node.Left.Accept(this);
-        node.Right.Accept(this);
-
-        int right = _values.Pop();
-        int left = _values.Pop();
+        int left = EvaluateValue(node.Left);
+        int right = EvaluateValue(node.Right);
 
         try
         {
@@ -253,8 +251,7 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(AssignmentExpression node)
     {
-        node.Value.Accept(this);
-        int value = _values.Pop();
+        int value = EvaluateValue(node.Value);
         AssignVariable(node.Name, value);
         _values.Push(value);
     }
@@ -368,6 +365,11 @@ public class AstEvaluator : IAstVisitor
         for (int i = 0; i < function.Parameters.Count; i++)
         {
             string parameter = function.Parameters[i];
+            if (Builtins.Names.Contains(parameter))
+            {
+                throw new ExecutionException($"Name '{parameter}' is reserved");
+            }
+
             if (parameters.ContainsKey(parameter))
             {
                 throw new ExecutionException($"Variable '{parameter}' is already declared");
@@ -394,25 +396,37 @@ public class AstEvaluator : IAstVisitor
         }
     }
 
+    private int EvaluateValue(Expression expression)
+    {
+        int depth = _values.Count;
+        expression.Accept(this);
+        if (_values.Count != depth + 1)
+        {
+            throw new ExecutionException("Expression does not produce a value");
+        }
+
+        return _values.Pop();
+    }
+
     private List<int> EvaluateArguments(FunctionCallExpression node)
     {
+        List<int> values = new();
+
         foreach (Expression argument in node.Arguments)
         {
-            argument.Accept(this);
+            values.Add(EvaluateValue(argument));
         }
 
-        List<int> values = new();
-        for (int i = 0; i < node.Arguments.Count; i++)
-        {
-            values.Add(_values.Pop());
-        }
-
-        values.Reverse();
         return values;
     }
 
     private void DeclareVariable(string name, int value)
     {
+        if (Builtins.Names.Contains(name))
+        {
+            throw new ExecutionException($"Name '{name}' is reserved");
+        }
+
         Dictionary<string, int> scope = _frames.Peek().Scopes.Peek();
         if (scope.ContainsKey(name))
         {
