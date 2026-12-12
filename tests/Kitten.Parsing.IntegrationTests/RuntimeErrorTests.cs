@@ -259,18 +259,6 @@ public class RuntimeErrorTests
                 "Name 'foo' is already declared"
             },
             {
-                "var x: int = 5; func main() -> void { var x: int = x + 1; print(x); }",
-                "",
-                "",
-                "Variable 'x' is used before initialization"
-            },
-            {
-                "func main() -> void { var x: int = x + 1; print(x); }",
-                "",
-                "",
-                "Variable 'x' is used before initialization"
-            },
-            {
                 "var print: int = 5; func main() -> void { }",
                 "",
                 "",

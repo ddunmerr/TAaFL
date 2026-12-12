@@ -16,7 +16,6 @@ public class AstEvaluator : IAstVisitor
     private readonly Dictionary<string, FunctionDeclaration> _functions = new();
     private readonly Dictionary<string, int?> _globals = new();
     private readonly Stack<CallFrame> _frames = new();
-    private readonly HashSet<string> _initializing = new();
 
     public AstEvaluator(TextReader input, TextWriter output)
     {
@@ -105,20 +104,8 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(VariableDeclaration node)
     {
-        if (!_initializing.Add(node.Name))
-        {
-            throw new ExecutionException($"Variable '{node.Name}' is already being initialized");
-        }
-
-        try
-        {
-            int value = EvaluateValue(node.Initializer);
-            DeclareVariable(node.Name, value);
-        }
-        finally
-        {
-            _initializing.Remove(node.Name);
-        }
+        int value = EvaluateValue(node.Initializer);
+        DeclareVariable(node.Name, value);
     }
 
     /// <summary>
@@ -438,11 +425,6 @@ public class AstEvaluator : IAstVisitor
 
     private int LookupVariable(string name)
     {
-        if (_initializing.Contains(name))
-        {
-            throw new ExecutionException($"Variable '{name}' is used before initialization");
-        }
-
         foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
         {
             if (scope.TryGetValue(name, out int value))

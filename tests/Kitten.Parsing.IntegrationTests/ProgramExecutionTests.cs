@@ -288,6 +288,11 @@ public class ProgramExecutionTests
                 "",
                 "5\n"
             },
+            {
+                "func f(x: int) -> int { var x: int = x + 1; return x; } func main() -> void { print(f(5)); }",
+                "",
+                "6\n"
+            },
         };
     }
 
