@@ -16,7 +16,7 @@ public sealed class ProgramNode : AstNode
     /// </summary>
     public IReadOnlyList<VariableDeclaration> Globals { get; }
 
-    /// <summary
+    /// <summary>
     /// >Объявления функций.
     /// </summary>
     public IReadOnlyList<FunctionDeclaration> Functions { get; }

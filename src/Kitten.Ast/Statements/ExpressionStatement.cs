@@ -1,4 +1,4 @@
-﻿using Kitten.Ast;
+﻿namespace Kitten.Ast;
 
 /// <summary>
 /// Выражение как инструкция: результат вычисления отбрасывается.

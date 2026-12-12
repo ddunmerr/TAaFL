@@ -25,7 +25,7 @@ public class ProgramExecutionTests
 
             // Assert
             Assert.Equal(0, exitCode);
-            Assert.Equal(expectedOutput, NormalizeLineEndings(output.ToString()));
+            Assert.Equal(expectedOutput, TestHelpers.NormalizeLineEndings(output.ToString()));
             Assert.Equal("", error.ToString());
         }
         finally
@@ -294,10 +294,5 @@ public class ProgramExecutionTests
                 "6\n"
             },
         };
-    }
-
-    private static string NormalizeLineEndings(string text)
-    {
-        return text.Replace("\r\n", "\n");
     }
 }

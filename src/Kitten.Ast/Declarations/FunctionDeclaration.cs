@@ -18,7 +18,7 @@ public sealed class FunctionDeclaration : Declaration
 
     /// <summary>
     /// Имена параметров
-    /// .</summary>
+    /// </summary>
     public IReadOnlyList<string> Parameters { get; }
 
     /// <summary>

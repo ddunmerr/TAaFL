@@ -22,6 +22,6 @@ public enum BinaryOperator
 
     /// <summary>
     /// Деление нацело.
-    /// summary>
+    /// </summary>
     Divide,
 }

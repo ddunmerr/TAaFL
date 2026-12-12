@@ -20,7 +20,7 @@ public class CliTests
         Assert.Equal("", output.ToString());
         Assert.Equal(
             "Usage: Kitten.Interpreter <path-to-file>" + "\n",
-            NormalizeLineEndings(error.ToString()));
+            TestHelpers.NormalizeLineEndings(error.ToString()));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class CliTests
         Assert.Equal("", output.ToString());
         Assert.Equal(
             "File not found: notexisting.kit" + "\n",
-            NormalizeLineEndings(error.ToString()));
+            TestHelpers.NormalizeLineEndings(error.ToString()));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class CliTests
 
             // Assert
             Assert.Equal(0, exitCode);
-            Assert.Equal("5\n", NormalizeLineEndings(output.ToString()));
+            Assert.Equal("5\n", TestHelpers.NormalizeLineEndings(output.ToString()));
             Assert.Equal("", error.ToString());
         }
         finally
@@ -88,7 +88,7 @@ public class CliTests
             Assert.Equal("", output.ToString());
             Assert.Equal(
                 "Expected expression, got CloseParenthesis" + "\n",
-                NormalizeLineEndings(error.ToString()));
+                TestHelpers.NormalizeLineEndings(error.ToString()));
         }
         finally
         {
@@ -116,16 +116,11 @@ public class CliTests
             Assert.Equal("", output.ToString());
             Assert.Equal(
                 "Division by zero" + "\n",
-                NormalizeLineEndings(error.ToString()));
+                TestHelpers.NormalizeLineEndings(error.ToString()));
         }
         finally
         {
             File.Delete(path);
         }
-    }
-
-    private static string NormalizeLineEndings(string text)
-    {
-        return text.Replace("\r\n", "\n");
     }
 }

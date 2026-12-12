@@ -5,9 +5,21 @@
 /// </summary>
 public static class Builtins
 {
-    /// <summary>
-    /// Зарезервированные имена встроенных функций.
-    /// </summary>
-    public static readonly IReadOnlySet<string> Names =
-        new HashSet<string> { "print", "readInt", "min", "max", "sqr" };
+    public const string Print = "print";
+    public const string ReadInt = "readInt";
+    public const string Min = "min";
+    public const string Max = "max";
+    public const string Sqr = "sqr";
+
+    public static readonly IReadOnlyDictionary<string, BuiltinSignature> Functions =
+        new Dictionary<string, BuiltinSignature>
+        {
+            [Print] = new(1, 1),
+            [ReadInt] = new(0, 0),
+            [Min] = new(1, int.MaxValue),
+            [Max] = new(1, int.MaxValue),
+            [Sqr] = new(1, 1),
+        };
+
+    public static IEnumerable<string> Names => Functions.Keys;
 }

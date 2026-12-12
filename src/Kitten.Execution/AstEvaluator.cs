@@ -179,7 +179,7 @@ public class AstEvaluator : IAstVisitor
 
     /// <summary>
     /// Вычисляет унарную операцию.
-    /// summary>
+    /// </summary>
     public void Visit(UnaryExpression node)
     {
         int operand = EvaluateValue(node.Operand);
@@ -283,45 +283,24 @@ public class AstEvaluator : IAstVisitor
 
     private void InvokeBuiltin(FunctionCallExpression node)
     {
+        BuiltinSignature signature = Builtins.Functions[node.Name];
         int count = node.Arguments.Count;
-        switch (node.Name)
+        if (count < signature.MinArity || count > signature.MaxArity)
         {
-            case "print":
-            case "sqr":
-                if (count != 1)
-                {
-                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
-                }
-
-                break;
-            case "readInt":
-                if (count != 0)
-                {
-                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
-                }
-
-                break;
-            case "min":
-            case "max":
-                if (count < 1)
-                {
-                    throw new ExecutionException($"Wrong argument count for '{node.Name}'");
-                }
-
-                break;
+            throw new ExecutionException($"Wrong argument count for '{node.Name}'");
         }
 
         List<int> args = EvaluateArguments(node);
 
         switch (node.Name)
         {
-            case "print":
+            case Builtins.Print:
                 _output.WriteLine(args[0]);
                 break;
-            case "readInt":
+            case Builtins.ReadInt:
                 _values.Push(ReadInt());
                 break;
-            case "sqr":
+            case Builtins.Sqr:
                 try
                 {
                     _values.Push(checked(args[0] * args[0]));
@@ -332,12 +311,12 @@ public class AstEvaluator : IAstVisitor
                 }
 
                 break;
-            case "min":
-            case "max":
+            case Builtins.Min:
+            case Builtins.Max:
                 int result = args[0];
                 for (int i = 1; i < args.Count; i++)
                 {
-                    result = node.Name == "min" ? Math.Min(result, args[i]) : Math.Max(result, args[i]);
+                    result = node.Name == Builtins.Min ? Math.Min(result, args[i]) : Math.Max(result, args[i]);
                 }
 
                 _values.Push(result);

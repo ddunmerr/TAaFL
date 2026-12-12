@@ -29,8 +29,8 @@ public class RuntimeErrorTests
 
             // Assert
             Assert.Equal(1, exitCode);
-            Assert.Equal(expectedOutput, NormalizeLineEndings(output.ToString()));
-            Assert.Equal(expectedError + "\n", NormalizeLineEndings(error.ToString()));
+            Assert.Equal(expectedOutput, TestHelpers.NormalizeLineEndings(output.ToString()));
+            Assert.Equal(expectedError + "\n", TestHelpers.NormalizeLineEndings(error.ToString()));
         }
         finally
         {
@@ -295,10 +295,5 @@ public class RuntimeErrorTests
                 "Expression does not produce a value"
             },
         };
-    }
-
-    private static string NormalizeLineEndings(string text)
-    {
-        return text.Replace("\r\n", "\n");
     }
 }

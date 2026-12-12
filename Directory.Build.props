@@ -1,8 +1,8 @@
 <Project>
     <PropertyGroup>
         <NuGetAudit>false</NuGetAudit>
-        <WarningsAsErrors>true</WarningsAsErrors>
-        <_SkipUpgradeNetAnalyzersNuGetWarning>true</_SkipUpgradeNetAnalyzersNuGetWarning>
+		<WarningsAsErrors>true</WarningsAsErrors>
+		<_SkipUpgradeNetAnalyzersNuGetWarning>true</_SkipUpgradeNetAnalyzersNuGetWarning>
     </PropertyGroup>
 
     <ItemGroup>

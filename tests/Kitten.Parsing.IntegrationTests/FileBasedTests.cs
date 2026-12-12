@@ -24,8 +24,8 @@ public class FileBasedTests
         Assert.Equal(0, exitCode);
         Assert.Equal("", error.ToString());
 
-        string normalizedActual = NormalizeLineEndings(output.ToString());
-        string normalizedExpected = NormalizeLineEndings(expectedOutput);
+        string normalizedActual = TestHelpers.NormalizeLineEndings(output.ToString());
+        string normalizedExpected = TestHelpers.NormalizeLineEndings(expectedOutput);
 
         Assert.Equal(normalizedExpected, normalizedActual);
     }
@@ -70,10 +70,5 @@ public class FileBasedTests
         }
 
         return data;
-    }
-
-    private static string NormalizeLineEndings(string text)
-    {
-        return text.Replace("\r\n", "\n");
     }
 }

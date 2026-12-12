@@ -18,9 +18,9 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и выполняет программу.
+    /// Разбирает программу и строит AST.
     /// Правило:
-    ///     program = main_function_declaration, end_of_file ;
+    ///     program = { declaration }, end_of_file ;
     /// </summary>
     public ProgramNode ParseProgram()
     {
@@ -181,7 +181,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и вычисляет выражение.
+    /// Разбирает выражение.
     /// Правило:
     ///     expression = assignment_expression ;
     /// </summary>
@@ -214,7 +214,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и вычисляет выражение с операторами сложения и вычитания.
+    /// Разбирает выражение с операторами сложения и вычитания.
     /// Правило:
     ///     additive_expression = multiplicative_expression,
     ///         { ("+" | "-"), multiplicative_expression } ;
@@ -242,7 +242,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и вычисляет выражение с операторами умножения и деления.
+    /// Разбирает выражение с операторами умножения и деления.
     /// Правило:
     ///     multiplicative_expression = unary_expression,
     ///         { ("*" | "/"), unary_expression } ;
@@ -270,7 +270,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и вычисляет выражение с необязательным унарным минусом.
+    /// Разбирает выражение с необязательным унарным минусом.
     /// Правило:
     ///     unary_expression = { "-" }, primary_expression ;
     /// </summary>
@@ -287,10 +287,10 @@ public class Parser
     }
 
     /// <summary>
-    /// Разбирает и вычисляет элементарное выражение.
+    /// Разбирает элементарное выражение.
     /// Правило:
     ///     primary_expression = integer_literal
-    ///         | function_call
+    ///         | identifier, [ call_arguments ]
     ///         | "(", expression, ")" ;
     /// </summary>
     private Expression ParsePrimaryExpression()
