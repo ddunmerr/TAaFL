@@ -1,6 +1,6 @@
 ﻿using Kitten.Interpreter;
 
-namespace Kitten.Parsing.IntegrationTests;
+namespace Kitten.Interpreter.AcceptanceTests;
 
 /// <summary>
 /// Проверяют успешное выполнение программы через CLI.

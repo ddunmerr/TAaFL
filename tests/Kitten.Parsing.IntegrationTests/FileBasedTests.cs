@@ -1,6 +1,4 @@
-﻿using Kitten.Interpreter;
-
-namespace Kitten.Parsing.IntegrationTests;
+﻿namespace Kitten.Interpreter.AcceptanceTests;
 
 /// <summary>
 /// Сканирует каталог Programs/ и запускает все .kit файлы,

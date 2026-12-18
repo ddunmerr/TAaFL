@@ -1,4 +1,4 @@
-﻿namespace Kitten.Parsing.IntegrationTests;
+﻿namespace Kitten.Interpreter.AcceptanceTests;
 
 internal static class TestHelpers
 {
