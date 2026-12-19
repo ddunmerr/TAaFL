@@ -8,6 +8,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Kitten.Parsing\Kitten.Parsing.csproj" />
 		<ProjectReference Include="..\Kitten.Execution\Kitten.Execution.csproj" />
+		<ProjectReference Include="..\Kitten.Semantics\Kitten.Semantics.csproj" />
 
 	</ItemGroup>
 </Project>

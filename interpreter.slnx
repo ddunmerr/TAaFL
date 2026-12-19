@@ -8,9 +8,10 @@
     </Project>
     <Project Path="src/Kitten.Lexemes/Kitten.Lexemes.csproj" Id="f0885db8-1dd1-4050-8ae5-c7eddab5cf72" />
     <Project Path="src/Kitten.Parsing/Kitten.Parsing.csproj" />
+    <Project Path="src/Kitten.Semantics/Kitten.Semantics.csproj" Id="ba9ce1c1-cc22-43d5-bd51-b54725f20342" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kitten.Lexemes.UnitTests/Kitten.Lexemes.UnitTests.csproj" Id="55a735be-9294-46be-93c0-e08e1cca1627" />
-    <Project Path="tests/Kitten.Parsing.IntegrationTests/Kitten.Parsing.IntegrationTests.csproj" />
+    <Project Path="tests/Kitten.Parsing.IntegrationTests/Kitten.Interpreter.AcceptanceTests.csproj" />
   </Folder>
 </Solution>

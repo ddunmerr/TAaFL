@@ -1,4 +1,6 @@
-﻿namespace Kitten.Interpreter.AcceptanceTests;
+﻿using Kitten.Parsing;
+
+namespace Kitten.Interpreter.AcceptanceTests;
 
 /// <summary>
 /// Проверяют выброс исключений при разборе.

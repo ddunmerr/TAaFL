@@ -1,6 +1,7 @@
 ﻿using Kitten.Ast;
 using Kitten.Execution;
 using Kitten.Parsing;
+using Kitten.Semantics;
 
 namespace Kitten.Interpreter;
 
@@ -37,12 +38,17 @@ public static class Program
             string code = File.ReadAllText(path);
             Parser parser = new(code);
             ProgramNode program = parser.ParseProgram();
-
+            SemanticAnalyzer.Analyze(program);
             AstEvaluator evaluator = new(input, output);
             evaluator.Execute(program);
             return 0;
         }
         catch (ParseException e)
+        {
+            error.WriteLine(e.Message);
+            return 1;
+        }
+        catch (SemanticException e)
         {
             error.WriteLine(e.Message);
             return 1;

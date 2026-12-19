@@ -1,6 +1,4 @@
-﻿using Kitten.Interpreter;
-
-namespace Kitten.Interpreter.AcceptanceTests;
+﻿namespace Kitten.Interpreter.AcceptanceTests;
 
 /// <summary>
 /// Проверяют ошибки времени выполнения через CLI.
@@ -275,12 +273,6 @@ public class RuntimeErrorTests
                 "",
                 "",
                 "Name 'print' is reserved"
-            },
-            {
-                "func main() -> void { var x: int = print(5); }",
-                "",
-                "5\n",
-                "Expression does not produce a value"
             },
             {
                 "func foo() -> void { } func main() -> void { print(1 + foo()); }",

@@ -15,5 +15,10 @@ public sealed class VariableReferenceExpression : Expression
     /// </summary>
     public string Name { get; }
 
+    /// <summary>
+    /// Разрешённый символ переменной.
+    /// </summary>
+    public VariableSymbol? Symbol { get; set; }
+
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }

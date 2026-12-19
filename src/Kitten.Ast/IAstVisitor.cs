@@ -1,4 +1,6 @@
-﻿namespace Kitten.Ast;
+﻿using Kitten.Ast.Statements;
+
+namespace Kitten.Ast;
 
 /// <summary>
 /// Посетитель AST языка Kitten.

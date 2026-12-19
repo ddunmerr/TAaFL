@@ -31,5 +31,10 @@ public sealed class FunctionDeclaration : Declaration
     /// </summary>
     public BlockStatement Body { get; }
 
+    /// <summary>
+    /// Символ объявленной функции.
+    /// </summary>
+    public FunctionSymbol? Symbol { get; set; }
+
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }
