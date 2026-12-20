@@ -118,6 +118,16 @@ public sealed class ResolutionPass(SemanticContext ctx) : AbstractPass
         base.Visit(node);
     }
 
+    /// <summary>
+    /// Открывает область для инициализатора for.
+    /// </summary>
+    public override void Visit(ForStatement node)
+    {
+        _scopes.Push(new Dictionary<string, VariableSymbol>());
+        base.Visit(node);
+        _scopes.Pop();
+    }
+
     private VariableSymbol Lookup(string name)
     {
         foreach (Dictionary<string, VariableSymbol> scope in _scopes)

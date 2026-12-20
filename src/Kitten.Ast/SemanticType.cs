@@ -14,4 +14,9 @@ public enum SemanticType
     /// Отсутствие значения.
     /// </summary>
     Void,
+
+    /// <summary>
+    /// Булевое значение
+    /// </summary>
+    Bool,
 }

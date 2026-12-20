@@ -24,4 +24,44 @@ public enum BinaryOperator
     /// Деление нацело.
     /// </summary>
     Divide,
+
+    /// <summary>
+    /// Логическое ИЛИ.
+    /// </summary>
+    Or,
+
+    /// <summary>
+    /// Логическое И.
+    /// </summary>
+    And,
+
+    /// <summary>
+    /// Равно.
+    /// </summary>
+    Equal,
+
+    /// <summary>
+    /// Не равно
+    /// </summary>
+    NotEqual,
+
+    /// <summary>
+    /// Меньше.
+    /// </summary>
+    Less,
+
+    /// <summary>
+    /// Больше.
+    /// </summary>
+    Greater,
+
+    /// <summary>
+    /// Меньше или равно.
+    /// </summary>
+    LessEqual,
+
+    /// <summary>
+    /// Больше или равно.
+    /// </summary>
+    GreaterEqual,
 }

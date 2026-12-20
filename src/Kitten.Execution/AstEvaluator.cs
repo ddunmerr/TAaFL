@@ -184,15 +184,22 @@ public class AstEvaluator : IAstVisitor
     public void Visit(UnaryExpression node)
     {
         int operand = EvaluateValue(node.Operand);
-
+        int value;
         try
         {
-            _values.Push(checked(-operand));
+            value = node.Operator switch
+            {
+                UnaryOperator.Minus => checked(-operand),
+                UnaryOperator.Not => operand == 0 ? 1 : 0,
+                _ => throw new ExecutionException("Unknown unary operator"),
+            };
         }
         catch (OverflowException)
         {
             throw new ExecutionException("Integer overflow");
         }
+
+        _values.Push(value);
     }
 
     /// <summary>
@@ -211,6 +218,14 @@ public class AstEvaluator : IAstVisitor
                 BinaryOperator.Subtract => checked(left - right),
                 BinaryOperator.Multiply => checked(left * right),
                 BinaryOperator.Divide => left / right,
+                BinaryOperator.Equal => left == right ? 1 : 0,
+                BinaryOperator.NotEqual => left != right ? 1 : 0,
+                BinaryOperator.Less => left < right ? 1 : 0,
+                BinaryOperator.LessEqual => left <= right ? 1 : 0,
+                BinaryOperator.Greater => left > right ? 1 : 0,
+                BinaryOperator.GreaterEqual => left >= right ? 1 : 0,
+                BinaryOperator.And => (left != 0 && right != 0) ? 1 : 0,
+                BinaryOperator.Or => (left != 0 || right != 0) ? 1 : 0,
                 _ => throw new ExecutionException("Unknown binary operator"),
             };
 
@@ -282,6 +297,91 @@ public class AstEvaluator : IAstVisitor
         }
     }
 
+    public void Visit(IfStatement node)
+    {
+        int cond = EvaluateValue(node.Condition);
+        if (cond != 0)
+        {
+            node.ThenBranch.Accept(this);
+        }
+        else
+        {
+            node.ElseBranch?.Accept(this);
+        }
+    }
+
+    public void Visit(WhileStatement node)
+    {
+        CallFrame frame = _frames.Peek();
+        while (!frame.HasReturned && EvaluateValue(node.Condition) != 0)
+        {
+            try
+            {
+                node.Body.Accept(this);
+            }
+            catch (ContinueSignal)
+            {
+            }
+            catch (BreakSignal)
+            {
+                break;
+            }
+        }
+    }
+
+    public void Visit(ForStatement node)
+    {
+        CallFrame frame = _frames.Peek();
+        frame.Scopes.Push(new Dictionary<string, int>());
+        try
+        {
+            node.Init?.Accept(this);
+            while (!frame.HasReturned && (node.Condition is null || EvaluateValue(node.Condition) != 0))
+            {
+                try
+                {
+                    node.Body.Accept(this);
+                }
+                catch (ContinueSignal)
+                {
+                }
+                catch (BreakSignal)
+                {
+                    break;
+                }
+
+                if (frame.HasReturned)
+                {
+                    break;
+                }
+
+                node.Update?.Accept(this);
+            }
+        }
+        finally
+        {
+            frame.Scopes.Pop();
+        }
+    }
+
+    public void Visit(BreakStatement node)
+    {
+        throw new BreakSignal();
+    }
+
+    public void Visit(ContinueStatement node)
+    {
+        throw new ContinueSignal();
+    }
+
+    /// <summary>
+    /// Кладёт 1/0 на стек.
+    /// </summary>
+    public void Visit(BooleanLiteralExpression node)
+    {
+        _values.Push(node.Value ? 1 : 0);
+    }
+
     private void InvokeBuiltin(FunctionCallExpression node)
     {
         BuiltinSignature signature = Builtins.Functions[node.Name];
@@ -296,7 +396,15 @@ public class AstEvaluator : IAstVisitor
         switch (node.Name)
         {
             case Builtins.Print:
-                _output.WriteLine(args[0]);
+                if (node.Arguments[0].ResolvedType == SemanticType.Bool)
+                {
+                    _output.WriteLine(args[0] != 0 ? "true" : "false");
+                }
+                else
+                {
+                    _output.WriteLine(args[0]);
+                }
+
                 break;
             case Builtins.ReadInt:
                 _values.Push(ReadInt());
@@ -484,5 +592,39 @@ public class AstEvaluator : IAstVisitor
         public bool HasReturned { get; set; }
 
         public int ReturnValue { get; set; }
+    }
+
+    private sealed class BreakSignal : Exception
+    {
+        public BreakSignal()
+        {
+        }
+
+        public BreakSignal(string message)
+            : base(message)
+        {
+        }
+
+        public BreakSignal(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
+    }
+
+    private sealed class ContinueSignal : Exception
+    {
+        public ContinueSignal()
+        {
+        }
+
+        public ContinueSignal(string message)
+            : base(message)
+        {
+        }
+
+        public ContinueSignal(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
     }
 }

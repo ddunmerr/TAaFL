@@ -66,4 +66,34 @@ public interface IAstVisitor
     /// Посещает вызов функции.
     /// </summary>
     void Visit(FunctionCallExpression node);
+
+    /// <summary>
+    /// Посещает условную инструкцию.
+    /// </summary>
+    void Visit(IfStatement node);
+
+    /// <summary>
+    /// Посещает цикл while.
+    /// </summary>
+    void Visit(WhileStatement node);
+
+    /// <summary>
+    /// Посещает цикл for.
+    /// </summary>
+    void Visit(ForStatement node);
+
+    /// <summary>
+    /// Посещает break.
+    /// </summary>
+    void Visit(BreakStatement node);
+
+    /// <summary>
+    /// Посещает continue.
+    /// </summary>
+    void Visit(ContinueStatement node);
+
+    /// <summary>
+    /// Посещает булев литерал.
+    /// </summary>
+    void Visit(BooleanLiteralExpression node);
 }

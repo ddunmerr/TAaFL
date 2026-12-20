@@ -116,6 +116,46 @@ public class SemanticErrorTests
                 "func main() -> void { var x: int = print(5); }",
                 "Expression does not produce a value"
             },
+            {
+                "func main() -> void { if (1) { print(1); } }",
+                "Condition must be bool"
+            },
+            {
+                "func main() -> void { while (1) { } }",
+                "Condition must be bool"
+            },
+            {
+                "func main() -> void { for (var i: int = 0; i; i = i + 1) { } }",
+                "Condition must be bool"
+            },
+            {
+                "func main() -> void { break; }",
+                "'break' outside of loop"
+            },
+            {
+                "func main() -> void { continue; }",
+                "'continue' outside of loop"
+            },
+            {
+                "func main() -> void { print(1 + true); }",
+                "Operator '+' requires int operands"
+            },
+            {
+                "func main() -> void { print(true < false); }",
+                "Operator '<' requires int operands"
+            },
+            {
+                "func main() -> void { print(1 & 2); }",
+                "Operator '&' requires bool operands"
+            },
+            {
+                "func main() -> void { print(!1); }",
+                "Operator '!' requires bool operand"
+            },
+            {
+                "func main() -> void { var x: int = true; }",
+                "Expression does not produce a value"
+            },
         };
     }
 }

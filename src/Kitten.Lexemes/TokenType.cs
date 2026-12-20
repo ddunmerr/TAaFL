@@ -224,4 +224,14 @@ public enum TokenType
     /// Ключевое слово return.
     /// </summary>
     Return,
+
+    /// <summary>
+    /// Ключевое слово break.
+    /// </summary>
+    Break,
+
+    /// <summary>
+    /// Ключевое слово continue
+    /// </summary>
+    Continue,
 }

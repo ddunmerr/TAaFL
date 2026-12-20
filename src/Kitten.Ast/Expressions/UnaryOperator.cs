@@ -9,4 +9,9 @@ public enum UnaryOperator
     /// Унарный минус.
     /// </summary>
     Minus,
+
+    /// <summary>
+    /// НЕ
+    /// </summary>
+    Not,
 }

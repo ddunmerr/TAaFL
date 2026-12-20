@@ -1,0 +1,11 @@
+func main() -> void {
+    var n: int = readInt();
+    var a: int = 0;
+    var b: int = 1;
+    for (var i: int = 0; i < n; i = i + 1) {
+        var t: int = a + b;
+        a = b;
+        b = t;
+    }
+    print(a);
+}

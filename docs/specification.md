@@ -48,7 +48,7 @@ Kitten — минималистичный императивный учебны�
 
 Ключевые слова — это последовательности букв, зарезервированные для однозначности синтаксических правил; они не являются идентификаторами. Список ключевых слов:   
 
-`bool`, `true`, `false`, `if`, `else`, `for`, `while`, `func`, `var`, `int`, `string`, `return`, `struct`, `void`
+`bool`, `true`, `false`, `if`, `else`, `for`, `while`, `func`, `var`, `int`, `string`, `return`, `struct`, `void`, `break`, `continue`
 
 Ключевые слова записываются строго в нижнем регистре; последовательности вида `IF`, `If`, `iF` не являются ключевыми словами и распознаются как идентификаторы.
 
@@ -108,9 +108,23 @@ result_type = "int" | "void" ;
 block = "{", { statement }, "}" ;
 
 (* Инструкция *)
-statement = variable_declaration
-    | return_statement
-    | expression_statement ;
+statement = variable_declaration | return_statement | expression_statement
+    | if_statement | while_statement | for_statement
+    | break_statement | continue_statement | block ;
+    
+if_statement = "if", "(", expression, ")", block, [ "else", (if_statement | block) ] ;
+
+while_statement = "while", "(", expression, ")", block ;
+
+for_statement = "for", "(", [for_init], ";", [expression], ";", [for_update], ")", block ;
+
+for_init = "var", identifier, ":", "int", "=", expression | assignment_expression ;
+
+for_update = assignment_expression ;
+
+break_statement = "break", ";" ;
+
+continue_statement = "continue", ";" ;
 
 return_statement = "return", [ expression ], ";" ;
 
@@ -120,7 +134,15 @@ expression_statement = expression, ";" ;
 expression = assignment_expression ;
 
 (* Присваивание правоассоциативно; левая часть обязана быть именем переменной *)
-assignment_expression = additive_expression, [ "=", assignment_expression ] ;
+assignment_expression = logical_or_expression, [ "=", assignment_expression ] ;
+
+logical_or_expression = logical_and_expression, { "|", logical_and_expression } ;
+
+logical_and_expression = equality_expression, { "&", equality_expression } ;
+
+equality_expression = relational_expression, { ("==" | "!="), relational_expression } ;
+
+relational_expression = additive_expression, { ("<" | "<=" | ">" | ">="), additive_expression } ;
 
 additive_expression = multiplicative_expression,
     { ("+" | "-"), multiplicative_expression } ;
@@ -128,11 +150,14 @@ additive_expression = multiplicative_expression,
 multiplicative_expression = unary_expression,
     { ("*" | "/"), unary_expression } ;
 
-unary_expression = { "-" }, primary_expression ;
+unary_expression = { "!" }, { "-" }, primary_expression ;
 
 primary_expression = integer_literal
+    | boolean_literal,
     | identifier, [ call_arguments ]
     | "(", expression, ")" ;
+
+boolean_literal = "true" | "false" ;
 
 call_arguments = "(", [ argument_list ], ")" ;
 
@@ -196,3 +221,8 @@ argument_list = expression, { ",", expression } ;
 ### Выражения и типы
 - S8. Каждое выражение имеет тип `int` или `void`. Литералы, переменные и арифметические операции имеют тип `int`; вызов функции — тип её результата.
 - S9. Операнды арифметических операций (`+ - * /`, унарный `-`) и присваивания, инициализаторы, аргументы вызовов и значения `return` должны иметь тип `int`. Использование `void`-выражения там, где требуется значение, — ошибка.
+- S10. Типы операндов и результата: арифметика `+ - * / %` и унарный `-` — int→int; сравнения `== != < <= > >=` — int→bool; `& |` — bool→bool; `!` — bool→bool; литералы `true/false` — bool.
+- S11. Условие `if`, `while`, `for` должно иметь тип `bool`.
+- S12. `break` и `continue` допустимы только внутри тела цикла (`while`/`for`) той же функции.
+- S13. Переменная, объявленная в `for_init`, видна только в условии, обновлении и теле этого цикла.
+- S14. `print` принимает значение типа `int` или `bool`, но не `void`.

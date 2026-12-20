@@ -118,6 +118,57 @@ public abstract class AbstractPass : IAstVisitor
     }
 
     /// <summary>
+    /// Обходит условие и ветки if.
+    /// </summary>
+    public virtual void Visit(IfStatement node)
+    {
+        node.Condition.Accept(this);
+        node.ThenBranch.Accept(this);
+        node.ElseBranch?.Accept(this);
+    }
+
+    /// <summary>
+    /// Обходит условие и тело while.
+    /// </summary>
+    public virtual void Visit(WhileStatement node)
+    {
+        node.Condition.Accept(this);
+        node.Body.Accept(this);
+    }
+
+    /// <summary>
+    /// Обходит инициализацию, условие, шаг и тело for.
+    /// </summary>
+    public virtual void Visit(ForStatement node)
+    {
+        node.Init?.Accept(this);
+        node.Condition?.Accept(this);
+        node.Update?.Accept(this);
+        node.Body.Accept(this);
+    }
+
+    /// <summary>
+    /// Break: обход не требуется.
+    /// </summary>
+    public virtual void Visit(BreakStatement node)
+    {
+    }
+
+    /// <summary>
+    /// Continue: обход не требуется.
+    /// </summary>
+    public virtual void Visit(ContinueStatement node)
+    {
+    }
+
+    /// <summary>
+    /// Литерал: обход не требуется.
+    /// </summary>
+    public virtual void Visit(BooleanLiteralExpression node)
+    {
+    }
+
+    /// <summary>
     /// Создаёт ошибку семантики.
     /// </summary>
     protected static SemanticException Error(string message)

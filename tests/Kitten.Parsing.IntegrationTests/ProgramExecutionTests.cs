@@ -1,6 +1,4 @@
-﻿using Kitten.Interpreter;
-
-namespace Kitten.Interpreter.AcceptanceTests;
+﻿namespace Kitten.Interpreter.AcceptanceTests;
 
 /// <summary>
 /// Проверяют успешное выполнение программы через CLI.
@@ -292,6 +290,56 @@ public class ProgramExecutionTests
                 "func f(x: int) -> int { var x: int = x + 1; return x; } func main() -> void { print(f(5)); }",
                 "",
                 "6\n"
+            },
+            {
+                "func main() -> void { if (1 < 2) { print(1); } else { print(0); } }",
+                "",
+                "1\n"
+            },
+            {
+                "func main() -> void { if (2 < 1) { print(1); } else { print(0); } }",
+                "",
+                "0\n"
+            },
+            {
+                "func main() -> void { var i: int = 0; while (i < 3) { print(i); i = i + 1; } }",
+                "",
+                "0\n1\n2\n"
+            },
+            {
+                "func main() -> void { for (var i: int = 0; i < 3; i = i + 1) { print(i); } }",
+                "",
+                "0\n1\n2\n"
+            },
+            {
+                "func main() -> void { print(1 == 1); print(1 != 1); print(2 <= 2); print(3 > 4); }",
+                "",
+                "true\nfalse\ntrue\nfalse\n"
+            },
+            {
+                "func main() -> void { print(true & false); print(true | false); print(!true); }",
+                "",
+                "false\ntrue\nfalse\n"
+            },
+            {
+                "func main() -> void { var i: int = 0; while (true) { i = i + 1; if (i == 3) { break; } } print(i); }",
+                "",
+                "3\n"
+            },
+            {
+                "func main() -> void { var s: int = 0; for (var i: int = 1; i <= 5; i = i + 1) { if (i == 3) { continue; } s = s + i; } print(s); }",
+                "",
+                "12\n"
+            },
+            {
+                "func fact(n: int) -> int { if (n <= 1) { return 1; } return n * fact(n - 1); } func main() -> void { print(fact(5)); }",
+                "",
+                "120\n"
+            },
+            {
+                "func fib(n: int) -> int { if (n < 2) { return n; } return fib(n - 1) + fib(n - 2); } func main() -> void { print(fib(10)); }",
+                "",
+                "55\n"
             },
         };
     }

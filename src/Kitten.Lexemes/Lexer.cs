@@ -25,6 +25,8 @@ public class Lexer
         { "return", TokenType.Return },
         { "struct", TokenType.Struct },
         { "void", TokenType.Void },
+        { "break", TokenType.Break },
+        { "continue", TokenType.Continue },
     };
 
     private static readonly Dictionary<char, char> Escapes = new()

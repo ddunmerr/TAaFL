@@ -10,6 +10,7 @@ public sealed class TypePass : AbstractPass
 {
     private readonly Stack<FunctionSymbol> _functions = new();
     private readonly Stack<bool> _returned = new();
+    private int _loopDepth;
 
     /// <summary>
     /// Проверяет, что int-функция возвращает значение.
@@ -76,22 +77,86 @@ public sealed class TypePass : AbstractPass
     }
 
     /// <summary>
-    /// Унарная операция требует int.
-    /// </summary>
-    public override void Visit(UnaryExpression node)
-    {
-        RequireInt(node.Operand);
-        node.ResolvedType = SemanticType.Int;
-    }
-
-    /// <summary>
-    /// Бинарная операция требует int.
+    /// Проверяет типы операндов и вычисляет тип результата.
     /// </summary>
     public override void Visit(BinaryExpression node)
     {
-        RequireInt(node.Left);
-        RequireInt(node.Right);
-        node.ResolvedType = SemanticType.Int;
+        node.Left.Accept(this);
+        node.Right.Accept(this);
+        SemanticType? l = node.Left.ResolvedType;
+        SemanticType? r = node.Right.ResolvedType;
+        if (l == SemanticType.Void || r == SemanticType.Void)
+        {
+            throw Error("Expression does not produce a value");
+        }
+
+        switch (node.Operator)
+        {
+            case BinaryOperator.Add:
+            case BinaryOperator.Subtract:
+            case BinaryOperator.Multiply:
+            case BinaryOperator.Divide:
+                if (l != SemanticType.Int || r != SemanticType.Int)
+                {
+                    throw Error($"Operator '{Symbol(node.Operator)}' requires int operands");
+                }
+
+                node.ResolvedType = SemanticType.Int;
+                break;
+
+            case BinaryOperator.Equal:
+            case BinaryOperator.NotEqual:
+            case BinaryOperator.Less:
+            case BinaryOperator.LessEqual:
+            case BinaryOperator.Greater:
+            case BinaryOperator.GreaterEqual:
+                if (l != SemanticType.Int || r != SemanticType.Int)
+                {
+                    throw Error($"Operator '{Symbol(node.Operator)}' requires int operands");
+                }
+
+                node.ResolvedType = SemanticType.Bool;
+                break;
+
+            case BinaryOperator.And:
+            case BinaryOperator.Or:
+                if (l != SemanticType.Bool || r != SemanticType.Bool)
+                {
+                    throw Error($"Operator '{Symbol(node.Operator)}' requires bool operands");
+                }
+
+                node.ResolvedType = SemanticType.Bool;
+                break;
+
+            default:
+                throw Error("Unknown binary operator");
+        }
+    }
+
+    /// <summary>
+    /// Проверяет тип операнда унарной операции.
+    /// </summary>
+    public override void Visit(UnaryExpression node)
+    {
+        node.Operand.Accept(this);
+        if (node.Operator == UnaryOperator.Not)
+        {
+            if (node.Operand.ResolvedType != SemanticType.Bool)
+            {
+                throw Error("Operator '!' requires bool operand");
+            }
+
+            node.ResolvedType = SemanticType.Bool;
+        }
+        else
+        {
+            if (node.Operand.ResolvedType != SemanticType.Int)
+            {
+                throw Error("Operator '-' requires int operand");
+            }
+
+            node.ResolvedType = SemanticType.Int;
+        }
     }
 
     /// <summary>
@@ -120,10 +185,79 @@ public sealed class TypePass : AbstractPass
 
         foreach (Expression a in node.Arguments)
         {
-            RequireInt(a);
+            a.Accept(this);
+            bool ok = target.IsBuiltin && target.Name == Builtins.Print
+                ? a.ResolvedType is SemanticType.Int or SemanticType.Bool
+                : a.ResolvedType == SemanticType.Int;
+            if (!ok)
+            {
+                throw Error("Expression does not produce a value");
+            }
         }
 
         node.ResolvedType = target.ReturnsValue ? SemanticType.Int : SemanticType.Void;
+    }
+
+    /// <summary>
+    /// Литерал имеет тип bool.
+    /// </summary>
+    public override void Visit(BooleanLiteralExpression node)
+    {
+        node.ResolvedType = SemanticType.Bool;
+    }
+
+    public override void Visit(IfStatement node)
+    {
+        RequireBool(node.Condition);
+        node.ThenBranch.Accept(this);
+        node.ElseBranch?.Accept(this);
+    }
+
+    public override void Visit(WhileStatement node)
+    {
+        RequireBool(node.Condition);
+        _loopDepth++;
+        node.Body.Accept(this);
+        _loopDepth--;
+    }
+
+    public override void Visit(ForStatement node)
+    {
+        node.Init?.Accept(this);
+        if (node.Condition is not null)
+        {
+            RequireBool(node.Condition);
+        }
+
+        node.Update?.Accept(this);
+        _loopDepth++;
+        node.Body.Accept(this);
+        _loopDepth--;
+    }
+
+    public override void Visit(BreakStatement node)
+    {
+        if (_loopDepth == 0)
+        {
+            throw Error("'break' outside of loop");
+        }
+    }
+
+    public override void Visit(ContinueStatement node)
+    {
+        if (_loopDepth == 0)
+        {
+            throw Error("'continue' outside of loop");
+        }
+    }
+
+    private void RequireBool(Expression expression)
+    {
+        expression.Accept(this);
+        if (expression.ResolvedType != SemanticType.Bool)
+        {
+            throw Error("Condition must be bool");
+        }
     }
 
     private void RequireInt(Expression expression)
@@ -133,5 +267,25 @@ public sealed class TypePass : AbstractPass
         {
             throw Error("Expression does not produce a value");
         }
+    }
+
+    private static string Symbol(BinaryOperator op)
+    {
+        return op switch
+        {
+            BinaryOperator.Add => "+",
+            BinaryOperator.Subtract => "-",
+            BinaryOperator.Multiply => "*",
+            BinaryOperator.Divide => "/",
+            BinaryOperator.Equal => "==",
+            BinaryOperator.NotEqual => "!=",
+            BinaryOperator.Less => "<",
+            BinaryOperator.LessEqual => "<=",
+            BinaryOperator.Greater => ">",
+            BinaryOperator.GreaterEqual => ">=",
+            BinaryOperator.And => "&",
+            BinaryOperator.Or => "|",
+            _ => "?",
+        };
     }
 }
