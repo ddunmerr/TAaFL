@@ -49,7 +49,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Правило: type = "int" | float | "bool" ;
+    /// Правило: type = "int" | "float" | "bool" ;
     /// </summary>
     private SemanticType ParseType()
     {
@@ -136,7 +136,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Правило: parameter = identifier, ":", "int" ;
+    /// Правило: parameter = identifier, ":", type ;
     /// </summary>
     private Parameter ParseParameter()
     {
@@ -332,7 +332,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Правило:     ///     assignment_expression = logical_or_expression, [ "=", assignment_expression ] ;
+    /// Правило: assignment_expression = logical_or_expression, [ "=", assignment_expression ] ;
     /// Левая часть обязана быть именем переменной. Правая ассоциативность.
     /// </summary>
     private Expression ParseAssignmentExpression()
