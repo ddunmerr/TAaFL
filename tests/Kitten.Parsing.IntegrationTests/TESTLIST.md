@@ -1,57 +1,107 @@
 # Список тестов
 
 ## `ProgramExecutionTests`
-- [x] Пустая программа: `func main() -> void { }` -> пустой вывод
-- [x] Комментарий между токенами: `func main() -> /* коммент */ void { }` -> пустой вывод
-- [x] Комментарий после блока main: `func main() -> void { } /* коммент */ ` -> пустой вывод
-- [x] Печать литерала: `print(5);` -> `5`
-- [x] Приоритет умножения над сложением: `print(10 + 2 * 5);` -> `20`
-- [x] Скобки меняют порядок: `print((10 + 2) * 5);` -> `60`
-- [x] Левая ассоциативность вычитания: `print(10 - 3 - 2);` -> `5`
-- [x] Унарный минус: `print(-5);` -> `-5`
-- [x] Унарный минус и скобки: `print(-(2 + 3));` -> `-5`
-- [x] Два унарных минуса `func main() -> void { print(--5); }` -> `5`
-- [x] Три унарных минуса `func main() -> void { print(---5); }` -> `-5`
-- [x] Деление: `print(20 / 4);` -> `5`
-- [x] Несколько инструкций: `print(1); print(2);` -> `1`, `2`
-- [x] Выражение как инструкция: `2 + 3; print(6);` -> `6`
-- [x] Ввод в выражении: `print(readInt() + 1);` с вводом `7` -> `8`
-- [x] Встроенная функция `min`: `print(min(3, 7));` -> `3`
-- [x] Встроенная функция `max`: `print(max(3, 7));` -> `7`
-- [x] Встроенная функция `sqr`: `print(sqr(5));` -> `25`
-- [x] Квадрат отрицательного числа: `print(sqr(-5));` -> `25`
-- [x] Комбинированное выражение: `print(min(2, 3) + max(4, 5) * sqr(2));` -> `22`
-- [x] Пример из задания: `print(10 + 7 * (2 * 3 + 4) + 5 + -5);` -> `80`
-- [x] Умножение на отрицательное число: `print(10 * -2);` -> `-20`
-- [x] Вложенные функции print(min(min(1, 2), 3)) -> `1`
-- [x] Вложенные функции print(sqr(sqr(2))) -> `16`
-- [x] Один аргумент в `min`: `print(min(5));` -> `5`
-- [x] Один аргумент в `max`: `print(max(5));` -> `5`
-- [x] Три аргумента в `min`: `print(min(3, 1, 2));` -> `1`
-- [x] Три аргумента в `max`: `print(max(3, 1, 2));` -> `3`
-- [x] Пять аргументов в `min`: `print(min(4, 2, 8, 1, 9));` -> `1`
-- [x] Пять аргументов в `max`: `print(max(4, 2, 8, 1, 9));` -> `9`
-- [x] `max` с отрицательными значениями: `print(max(-1, -5, -3));` -> `-1`
-- [x] `min` с отрицательными значениями: `print(min(-1, -5, -3));` -> `-5`
-- [x] `min` с вложенными вызовами: `print(min(max(1, 2), 3, sqr(2)));` -> `2`
-- [x] Объявление и чтение переменной: `var x: int = 3; print(x + 5);` -> `8`
-- [x] Присваивание переменной: `var x: int = 1; x = x + 1; print(x);` -> `2`
-- [x] Вложенное присваивание (правая ассоциативность): `a = b = 7; print(a); print(b);` -> `7`, `7`
-- [x] Функция без параметров с возвратом: `func f() -> int { return 42; }` -> `42`
-- [x] Функция с параметрами и возвратом: `func add(a, b) -> int { return a + b; }` -> `7`
-- [x] Функция без параметров без возврата: `func ping() -> void { print(1); }` -> `1`
-- [x] Функция с параметром без возврата: `func show(x) -> void { print(x); }` -> `9`
-- [x] Порядок объявлений не важен: вызов `f()` до её объявления -> `5`
-- [x] Порядок вычисления аргументов слева направо: `func sub(readInt(), readInt())` с вводом `10,3` -> `7`
-- [x] `return` завершает функцию: `return 1; print(99);` -> `1`
-- [x] `return;` в void-функции: `print(1); return; print(2);` -> `1`
-- [x] Затенение параметра: `func f(x) { var x: int = 9; print(x); }` -> `9`
-- [x] Локальная переменная не трогает глобальную: `var x: int = 1; func f() { var x: int = 9; }` -> `1`
-- [x] Приоритет локальной переменной над глобальной `var x: int = 1; func main() -> void { var x: int = 5; print(x); } ` -> `5`
-- [x] Глобальная переменная, запись из функции: `var c: int = 0; inc(); inc(); print(c);` -> `2`
-- [x] Порядок инициализации глобальных переменных: `var a: int = 2; var b: int = sqr(a); print(b);` -> `4`
-- [x] Локальная переменная затеняет функцию : `func foo() -> int { return 10; } func main() -> void { var foo: int = 5; print(foo); }` -> `5`
-- [x] Локальная переменная затеняет параметр, а её инициализатор читает это имя 
+- [x] Пустая программа: `func main() -> void { }`
+- [x] Комментарий между токенами: `func main() -> /* коммент */ void { }`
+- [x] Комментарий после блока: `func main() -> void { } /* коммент */`
+- [x] Печать литерала: `print(5);`
+- [x] Приоритет умножения: `print(10 + 2 * 5);`
+- [x] Скобки: `print((10 + 2) * 5);`
+- [x] Левая ассоциативность вычитания: `print(10 - 3 - 2);`
+- [x] Унарный минус: `print(-5);`
+- [x] Унарный минус и скобки: `print(-(2 + 3));`
+- [x] Два унарных минуса: `print(--5);`
+- [x] Три унарных минуса: `print(---5);`
+- [x] Деление: `print(20 / 4);`
+- [x] Несколько инструкций: `print(1); print(2);`
+- [x] Выражение как инструкция: `2 + 3; print(6);`
+- [x] Ввод в выражении: `print(readInt() + 1);` с вводом `7`
+- [x] Встроенная функция `min`: `print(min(3, 7));`
+- [x] Встроенная функция `max`: `print(max(3, 7));`
+- [x] Встроенная функция `sqr`: `print(sqr(5));`
+- [x] Квадрат отрицательного числа: `print(sqr(-5));`
+- [x] Комбинированное выражение: `print(min(2, 3) + max(4, 5) * sqr(2));`
+- [x] Пример из задания: `print(10 + 7 * (2 * 3 + 4) + 5 + -5);`
+- [x] Умножение на отрицательное число: `print(10 * -2);`
+- [x] Вложенные функции: `print(min(min(1, 2), 3));`
+- [x] Вложенные функции: `print(sqr(sqr(2)));`
+- [x] Один аргумент в `min`: `print(min(5));`
+- [x] Один аргумент в `max`: `print(max(5));`
+- [x] Три аргумента в `min`: `print(min(1, 2, 3));`
+- [x] Три аргумента в `max`: `print(max(1, 2, 3));`
+- [x] Пять аргументов в `min`: `print(min(4, 2, 8, 1, 9));`
+- [x] Пять аргументов в `max`: `print(max(4, 2, 8, 1, 9));`
+- [x] `max` с отрицательными значениями: `print(max(-1, -5, -3));`
+- [x] `min` с отрицательными значениями: `print(min(-1, -5, -3));`
+- [x] `min` с вложенными вызовами: `print(min(max(1, 2), 3, sqr(2)));`
+- [x] Объявление и чтение переменной: `var x: int = 3; print(x + 5);`
+- [x] Присваивание переменной: `var x: int = 1; x = x + 1; print(x);`
+- [x] Вложенное присваивание: `a = b = 7; print(a); print(b);`
+- [x] Функция без параметров с возвратом: `func f() -> int { return 42; }`
+- [x] Функция с параметрами и возвратом: `func add(a: int, b: int) -> int { return a + b; }`
+- [x] Функция без параметров без возврата: `func ping() -> void { print(1); }`
+- [x] Функция с параметром без возврата: `func show(x: int) -> void { print(x); }`
+- [x] Порядок объявлений не важен: вызов `f()` до её объявления
+- [x] Порядок вычисления аргументов слева направо: `sub(readInt(), readInt())` с вводом `10,3`
+- [x] `return` завершает функцию: `return 1; print(99);`
+- [x] `return;` в void-функции: `print(1); return; print(2);`
+- [x] Затенение параметра: `func f(x: int) { var x: int = 9; print(x); }`
+- [x] Локальная переменная не трогает глобальную: `var x: int = 1; func f() { var x: int = 9; }`
+- [x] Приоритет локальной переменной над глобальной: `var x: int = 1; func main() { var x: int = 5; print(x); }`
+- [x] Глобальная переменная, запись из функции: `var c: int = 0; inc(); inc(); print(c);`
+- [x] Порядок инициализации глобальных переменных: `var a: int = 2; var b: int = sqr(a); print(b);`
+- [x] Локальная переменная затеняет функцию: `func foo() -> int { return 10; } func main() { var foo: int = 5; print(foo); }`
+- [x] Локальная переменная затеняет параметр: `func f(x: int) -> int { var x: int = x + 1; return x; }`
+- [x] `if` / `else`: `if (1 < 2) { print(1); } else { print(0); }`
+- [x] `if` / `else` (обратное условие): `if (2 < 1) { print(1); } else { print(0); }`
+- [x] Цикл `while`: `var i: int = 0; while (i < 3) { print(i); i = i + 1; }`
+- [x] Цикл `for`: `for (var i: int = 0; i < 3; i = i + 1) { print(i); }`
+- [x] Сравнения: `print(1 == 1); print(1 != 1); print(2 <= 2); print(3 > 4);`
+- [x] Логические операции: `print(true & false); print(true | false); print(!true);`
+- [x] `break` в `while`: `while (true) { i = i + 1; if (i == 3) { break; } }`
+- [x] `continue` в `for`: `for (var i: int = 1; i <= 5; i = i + 1) { if (i == 3) { continue; } s = s + i; }`
+- [x] Рекурсия (факториал): `func fact(n: int) -> int { if (n <= 1) { return 1; } return n * fact(n - 1); }`
+- [x] Рекурсия (Фибоначчи): `func fib(n: int) -> int { if (n < 2) { return n; } return fib(n - 1) + fib(n - 2); }`
+- [x] bool литерал (true): `var x: bool = true; print(x);`
+- [x] bool литерал (false): `var x: bool = false; print(x);`
+- [x] bool параметр: `func f(x: bool) -> void { print(x); } f(true); f(false);`
+- [x] short-circuit (false & sideEffect): `false & sideEffect()` не вызывает sideEffect
+- [x] short-circuit (true | sideEffect): `true | sideEffect()` не вызывает sideEffect
+- [x] short-circuit (true & sideEffect): `true & sideEffect()` вызывает sideEffect
+- [x] short-circuit (false | sideEffect): `false | sideEffect()` вызывает sideEffect
+- [x] bool из сравнений: `var a: bool = 1 < 2; var b: bool = 3 > 4; print(a & b); ...`
+- [x] bool в условии `if`: `var x: bool = true; if (x) { print(1); }`
+- [x] bool в условии `while`: `while (i < 3 & i != 2)`
+- [x] bool переменная: `var b: bool = true; print(b);`
+- [x] Возврат bool: `func neg(x: bool) -> bool { return !x; }`
+- [x] short-circuit защита от деления на ноль: `false & (10 / 0 == 1)`
+- [x] short-circuit защита от деления на ноль: `true | (10 / 0 == 1)`
+- [x] short-circuit защита от ввода: `false & (readInt() == 1)`
+- [x] short-circuit защита от ввода: `true | (readInt() == 1)`
+- [x] short-circuit нормальный: `true & (readInt() == 1)` с вводом `1`
+- [x] short-circuit нормальный: `false | (readInt() == 1)` с вводом `0`
+- [x] float литерал и печать: `var x: float = 3.14; print(x);`
+- [x] float арифметика (сложение): `print(1.5 + 2.5);`
+- [x] float арифметика (умножение): `print(1.5 * 2.0);`
+- [x] float арифметика (деление): `print(7.0 / 2.0);`
+- [x] float арифметика (вычитание): `print(10.0 - 3.5);`
+- [x] float с toFloat: `print(toFloat(1) + 2.5);`
+- [x] float арифметика (умножение): `print(3.0 * 2.0);`
+- [x] float переменная с toFloat: `var x: float = toFloat(5); print(x);`
+- [x] float сравнения: `print(1.5 < 2.0); print(3.0 > 2.5); print(1.0 == 1.0);`
+- [x] toFloat: `print(toFloat(5));`
+- [x] toInt: `print(toInt(3.7));`
+- [x] toInt: `print(toInt(3.2));`
+- [x] readFloat: `var x: float = readFloat(); print(x);` с вводом `2.5`
+- [x] float с toFloat: `print(1.5 + toFloat(2));`
+- [x] toInt в выражении: `print(toInt(1.5) + toInt(2.9));`
+- [x] float в условии `if`: `if (1.5 < 2.0) { print(1); }`
+- [x] float в цикле `while`: `var x: float = 0.0; while (x < 3.0) { print(x); x = x + 1.0; }`
+- [x] float в цикле `for`: `for (var i: float = 0.0; i < 3.0; i = i + 0.5) { print(i); }`
+- [x] Функция с float параметрами: `func add(a: float, b: float) -> float { return a + b; }`
+- [x] Функция с float параметром и toInt: `func f(x: float) -> int { return toInt(x); }`
+- [x] Остаток от деления (положительный): `print(7 % 3);`
+- [x] Остаток от деления (отрицательный): `print(-7 % 3);`
 
 ## `ParseErrorTests`
 - [x] Незакрытый блок `{`
@@ -65,46 +115,52 @@
 - [x] Неверная цель присваивания: `1 = 5;`
 
 ## `RuntimeErrorTests`
-- [x] Деление на ноль: `print(10 / 0);`
-- [x] Переполнение `int` в результате сложения: `print(2147483647 + 1);`
-- [x] Переполнение `int` в результате вычитания: `print(-2147483647 - 2);`
-- [x] Переполнение `int` в результате умножения: `print(2147483647 * 2);`
-- [x] Переполнение `int` в результате квадрата числа: `print(sqr(2147483647));`
-- [x] Переполнение `int` при делении: `print((-2147483647 - 1) / -1);`
-- [x] Переполнение `int` при унарном минусе: `print(-(-2147483647 - 1));`
-- [x] Конец ввода у `readInt`: `print(readInt());` без ввода
-- [x] Неверный формат ввода: `print(readInt());` с вводом `abc`
-- [x] Неверный формат ввода: `print(readInt());` с вводом `1.4`
-- [x] Неверный формат ввода: `print(readInt());` с вводом `1 2 3`
-- [x] Вывод до ошибки сохраняется: `print(7); print(10 / 0); print(9);` -> вывод `7`, затем ошибка
-- [x] Неизвестная переменная (чтение): `print(x);`
-- [x] Неизвестная переменная (присваивание): `x = 5;`
-- [x] Неизвестная функция: `print(foo(1));`
-- [x] Повторное объявление переменной: `var x: int = 1; var x: int = 2;`
-- [x] Повторное объявление функции: `func f() -> void { } func f() -> void { }`
-- [x] Неверная арность пользовательской функции: `f(1, 2)`
-- [x] Нет возврата из int-функции: `func f() -> int { }`
-- [x] Пустой `return;` в int-функции
-- [x] `return` со значением в void-функции
-- [x] Функция не видит переменную вне области видимости
-- [x] Глобальная переменная до инициализации: `var a: int = b; var b: int = 1;`
-- [x] Пустая программа без `main`
-- [x] Программа без `main`: только пользовательская функция
-- [x] Неверное количество аргументов sqr()
-- [x] Неверное количество аргументов sqr(1, 2)
-- [x] Неверное количество аргументов min()
-- [x] Неверное количество аргументов max()
-- [x] Неверное количество аргументов readInt(1)
-- [x] Неверная сигнатура `main`: `func main() -> int`
-- [x] Коллизия имени со встроенной функцией: `func readInt() -> int { return 0; }`
-- [x] Чтение функции как переменной: `print(foo);` где `foo` — функция
-- [x] Вызов переменной как функции: `foo();` где `foo` — переменная
-- [x] Зарезервированное имя встроенной функции у глобальной переменной: `var print: int = 5;`
-- [x] Зарезервированное имя встроенной функции у локальной переменной: `var print: int = 5;` внутри `main`
-- [x] Зарезервированное имя встроенной функции у параметра: `func f(print: int) -> void { }`
-- [x] Void-вызов в инициализаторе: `var x: int = print(5);` -> вывод `5`, затем ошибка
-- [x] Void-вызов в операнде: `print(1 + foo());` где `foo` — void-функция
-- [x] Void-функция как инициализатор: `var x: int = f();` где `f` — void-функция
+- [x] Деление на ноль: `print(10 / 0);` -> Division by zero
+- [x] Переполнение int при сложении: `print(2147483647 + 1);` -> Integer overflow
+- [x] Переполнение int при вычитании: `print(-2147483647 - 2);` -> Integer overflow
+- [x] Переполнение int при умножении: `print(2147483647 * 2);` -> Integer overflow
+- [x] Переполнение int при квадрате: `print(sqr(2147483647));` -> Integer overflow
+- [x] Переполнение int при делении: `print((-2147483647 - 1) / -1);` -> Integer overflow
+- [x] Переполнение int при унарном минусе: `print(-(-2147483647 - 1));` -> Integer overflow
+- [x] Конец ввода у `readInt`: `print(readInt());` без ввода -> Unexpected end of input
+- [x] Неверный формат ввода `readInt`: ввод `abc` -> Invalid integer input: 'abc'
+- [x] Неверный формат ввода `readInt`: ввод `1.4` -> Invalid integer input: '1.4'
+- [x] Неверный формат ввода `readInt`: ввод `1 2 3` -> Invalid integer input: '1 2 3'
+- [x] Вывод до ошибки сохраняется: `print(7); print(10 / 0); print(9);` -> вывод `7\n`, ошибка Division by zero
+- [x] Неизвестная переменная (чтение): `print(x);` -> Unknown variable 'x'
+- [x] Неизвестная переменная (присваивание): `x = 5;` -> Unknown variable 'x'
+- [x] Неизвестная функция: `print(foo(1));` -> Unknown function 'foo'
+- [x] Повторное объявление переменной: `var x: int = 1; var x: int = 2;` -> Variable 'x' is already declared
+- [x] Повторное объявление функции: `func f() -> void {} func f() -> void {}` -> Function 'f' is already declared
+- [x] Неверная арность пользовательской функции: `f(1, 2)` -> Wrong argument count for 'f'
+- [x] Нет возврата из int-функции: `func f() -> int { }` -> Function 'f' must return a value
+- [x] Пустой `return;` в int-функции: `func f() -> int { return; }` -> Function 'f' must return a value
+- [x] `return` со значением в void-функции: `func f() -> void { return 1; }` -> Void function cannot return a value
+- [x] Область видимости: функция не видит локальную переменную вызывающего -> Unknown variable 'x'
+- [x] Глобальная переменная до инициализации: `var a: int = b; var b: int = 1;` -> Variable 'b' is not initialized
+- [x] Пустая программа без `main` -> Function 'main' not found
+- [x] Программа без `main` (только другая функция) -> Function 'main' not found
+- [x] Неверное количество аргументов `sqr()`: `print(sqr());` -> Wrong argument count for 'sqr'
+- [x] Неверное количество аргументов `sqr(1, 2)` -> Wrong argument count for 'sqr'
+- [x] Неверное количество аргументов `min()` -> Wrong argument count for 'min'
+- [x] Неверное количество аргументов `max()` -> Wrong argument count for 'max'
+- [x] Неверное количество аргументов `readInt(1)` -> Wrong argument count for 'readInt'
+- [x] Неверная сигнатура `main`: `func main() -> int {}` -> Function 'main' must have no parameters and return void
+- [x] Коллизия имени со встроенной функцией: `func readInt() -> int { return 0; }` -> Function 'readInt' is already declared
+- [x] Чтение функции как переменной: `print(foo);` где `foo` — функция -> 'foo' is a function, not a variable
+- [x] Вызов переменной как функции: `var foo: int = 5; foo();` -> 'foo' is a variable, not a function
+- [x] Коллизия функции и глобальной переменной (функция первая): `func foo() -> int { return 10; } var foo: int = 5;` -> Name 'foo' is already declared
+- [x] Коллизия функции и глобальной переменной (переменная первая): `var foo: int = 5; func foo() -> int { return 10; }` -> Name 'foo' is already declared
+- [x] Зарезервированное имя встроенной функции у глобальной переменной: `var print: int = 5;` -> Name 'print' is reserved
+- [x] Зарезервированное имя встроенной функции у локальной переменной: `var print: int = 5;` внутри `main` -> Name 'print' is reserved
+- [x] Зарезервированное имя встроенной функции у параметра: `func f(print: int) -> void { }` -> Name 'print' is reserved
+- [x] Void-вызов в операнде: `print(1 + foo());` где `foo` — void-функция -> Expression does not produce a value
+- [x] Void-функция как инициализатор: `var x: int = f();` где `f` — void-функция -> Expression does not produce a value
+- [x] Деление на ноль для остатка: `print(1 % 0);` -> Division by zero
+- [x] Переполнение int при остатке: `print((-2147483647 - 1) % -1);` -> Integer overflow
+- [x] Переполнение при преобразовании `toInt` (положительное): `print(toInt(3000000000.0));` -> Integer overflow
+- [x] Переполнение при преобразовании `toInt` (отрицательное): `print(toInt(-3000000000.0));` -> Integer overflow
+- [x] Неверный формат ввода `readFloat`: ввод `abc` -> Invalid float input: 'abc'
 
 ## `CliTests`
 - [x] Запуск без аргументов - ошибка
@@ -116,3 +172,55 @@
 ## `FileBasedTests`
 - [x] RectSquare.kit: площадь прямоугольника по координатам `4,6,1,2` -> `12`
 - [x] ArithmeticProgression.kit: сумма арифметической прогрессии `2,3,5` -> `40`
+- [x] Factorial.kit -> факториал
+- [x] Fibonacci.kit -> Фибоначчи
+- [x] IsSorted.kit -> отсортированность
+- [x] MultiplicationTable.kit -> таблица умножения
+
+## `SemanticErrorTests`
+- [x] Неизвестная переменная (чтение): `print(x);`
+- [x] Неизвестная переменная (присваивание): `x = 5;`
+- [x] Повторное объявление переменной: `var x: int = 1; var x: int = 2;`
+- [x] Повторное объявление функции: `func f() -> void {} func f() -> void {}`
+- [x] Повторное имя параметра: `func f(a: int, a: int) -> void {}`
+- [x] Зарезервированное имя у глобальной переменной: `var print: int = 5;`
+- [x] Зарезервированное имя у локальной переменной: `var print: int = 5;` внутри `main`
+- [x] Зарезервированное имя у параметра: `func f(print: int) -> void {}`
+- [x] Коллизия имени функции и глобальной переменной: `func foo() -> int; var foo: int = 5;`
+- [x] Неизвестная функция: `print(foo(1));`
+- [x] Вызов переменной как функции: `var foo: int = 5; foo();`
+- [x] Чтение функции как переменной: `print(foo);`
+- [x] Неверная арность пользовательской функции: `f(1, 2);`
+- [x] Неверная арность встроенной функции: `sqr(1, 2);`
+- [x] Неверная арность встроенной функции: `min();`
+- [x] Отсутствие `main`: пустая программа
+- [x] Неверная сигнатура `main`: `func main() -> int`
+- [x] Нет возврата из int-функции: `func f() -> int {}`
+- [x] `return` со значением в void-функции: `func f() -> void { return 1; }`
+- [x] void-функция как инициализатор: `var x: int = f();`
+- [x] void-вызов в операнде: `print(1 + f());`
+- [x] void-вызов в инициализаторе: `var x: int = print(5);`
+- [x] Условие `if` не bool: `if (1) { ... }`
+- [x] Условие `while` не bool: `while (1) { ... }`
+- [x] Условие `for` не bool: `for (var i: int = 0; i; i = i + 1) { ... }`
+- [x] `break` вне цикла: `break;`
+- [x] `continue` вне цикла: `continue;`
+- [x] Арифметика со смешанными типами: `print(1 + true);`
+- [x] Сравнение bool: `print(true < false);`
+- [x] Унарный `!` с int: `print(!1);`
+- [x] Инициализация int значением bool: `var x: int = true;`
+- [x] Инициализация bool значением int: `var x: bool = 1;`
+- [x] Присваивание int переменной bool: `var y: bool = x;` (где `x: int`)
+- [x] Присваивание bool переменной int: `var y: int = x;` (где `x: bool`)
+- [x] Арифметика с bool: `print(true + false);`
+- [x] Логическая операция с int: `print(1 & 2);`
+- [x] Аргумент int вместо bool: `func f(x: bool) -> void { ... } f(1);`
+- [x] Аргумент bool вместо int: `func f(x: int) -> void { ... } f(true);`
+- [x] Инициализация bool значением int: `var b: bool = 1;`
+- [x] Аргумент int вместо bool (другая функция): `func f(b: bool) -> void {} f(1);`
+- [x] `return` bool из int-функции: `func f() -> int { return true; }`
+- [x] Присваивание int переменной bool: `var b: bool = true; b = 1;`
+- [x] Смешанные int/float в арифметике: `print(1 + 2.5);`
+- [x] Инициализация float значением int: `var x: float = 5;`
+- [x] Смешанные int/float в сравнении: `print(1 < 2.5);`
+- [x] Остаток от деления с float: `print(1.5 % 2.0);`
