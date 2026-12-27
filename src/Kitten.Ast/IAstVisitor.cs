@@ -96,4 +96,9 @@ public interface IAstVisitor
     /// Посещает булев литерал.
     /// </summary>
     void Visit(BooleanLiteralExpression node);
+
+    /// <summary>
+    /// Посещает литерал числа с плавающей точкой.
+    /// </summary>
+    void Visit(FloatLiteralExpression node);
 }

@@ -138,15 +138,11 @@ public class SemanticErrorTests
             },
             {
                 "func main() -> void { print(1 + true); }",
-                "Operator '+' requires int operands"
+                "Operator '+' requires operands of the same type"
             },
             {
                 "func main() -> void { print(true < false); }",
-                "Operator '<' requires int operands"
-            },
-            {
-                "func main() -> void { print(1 & 2); }",
-                "Operator '&' requires bool operands"
+                "Operator '<' requires int or float operands"
             },
             {
                 "func main() -> void { print(!1); }",
@@ -154,7 +150,63 @@ public class SemanticErrorTests
             },
             {
                 "func main() -> void { var x: int = true; }",
-                "Expression does not produce a value"
+                "Type mismatch: bool cannot be assigned to int"
+            },
+            {
+                "func main() -> void { var x: bool = 1; }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func main() -> void { var x: int = 0; var y: bool = x; }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func main() -> void { var x: bool = true; var y: int = x; }",
+                "Type mismatch: bool cannot be assigned to int"
+            },
+            {
+                "func main() -> void { print(true + false); }",
+                "Operator '+' requires int or float operands"
+            },
+            {
+                "func main() -> void { print(1 & 2); }",
+                "Operator '&' requires bool operands"
+            },
+            {
+                "func f(x: bool) -> void { print(x); } func main() -> void { f(1); }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func f(x: int) -> void { print(x); } func main() -> void { f(true); }",
+                "Type mismatch: bool cannot be assigned to int"
+            },
+            {
+                "func main() -> void { var b: bool = 1; }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func f(b: bool) -> void {} func main() -> void { f(1); }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func f() -> int { return true; } func main() -> void { print(f()); }",
+                "Type mismatch: bool cannot be assigned to int"
+            },
+            {
+                "func main() -> void { var b: bool = true; b = 1; }",
+                "Type mismatch: int cannot be assigned to bool"
+            },
+            {
+                "func main() -> void { print(1 + 2.5); }",
+                "Operator '+' requires operands of the same type"
+            },
+            {
+                "func main() -> void { var x: float = 5; }",
+                "Type mismatch: int cannot be assigned to float"
+            },
+            {
+                "func main() -> void { print(1 < 2.5); }",
+                "Operator '<' requires operands of the same type"
             },
         };
     }

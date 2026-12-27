@@ -46,6 +46,11 @@ public enum TokenType
     IntLiteral,
 
     /// <summary>
+    /// Литерал числа с плавающей точкой
+    /// </summary>
+    FloatLiteral,
+
+    /// <summary>
     /// Литерал строки.
     /// </summary>
     StringLiteral,
@@ -189,6 +194,11 @@ public enum TokenType
     /// Ключевое слово int.
     /// </summary>
     Int,
+
+    /// <summary>
+    /// Ключевое слово float
+    /// </summary>
+    Float,
 
     /// <summary>
     /// Ключевое слово bool.

@@ -24,4 +24,9 @@ public sealed class FunctionSymbol
     /// Встроенная ли функция.
     /// </summary>
     public required bool IsBuiltin { get; init; }
+
+    /// <summary>
+    /// Тип результата.
+    /// </summary>
+    public required SemanticType ResultType { get; init; }
 }

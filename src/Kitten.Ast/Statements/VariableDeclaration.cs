@@ -5,9 +5,10 @@
 /// </summary>
 public sealed class VariableDeclaration : Statement
 {
-    public VariableDeclaration(string name, Expression initializer)
+    public VariableDeclaration(string name, SemanticType declaredType, Expression initializer)
     {
         Name = name;
+        DeclaredType = declaredType;
         Initializer = initializer;
     }
 
@@ -25,6 +26,11 @@ public sealed class VariableDeclaration : Statement
     /// Символ объявленной переменной.
     /// </summary>
     public VariableSymbol? Symbol { get; set; }
+
+    /// <summary>
+    /// Объявленный тип.
+    /// </summary>
+    public SemanticType DeclaredType { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }

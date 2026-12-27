@@ -19,6 +19,11 @@ public class TokenValue
         _value = value;
     }
 
+    public TokenValue(float value)
+    {
+        _value = value;
+    }
+
     /// <summary>
     /// Возвращает значение токена в виде строки.
     /// </summary>
@@ -31,6 +36,7 @@ public class TokenValue
         {
             string s => s,
             int d => d.ToString(CultureInfo.InvariantCulture),
+            float f => f.ToString(CultureInfo.InvariantCulture),
             _ => throw new NotImplementedException(),
         };
     }
@@ -47,7 +53,23 @@ public class TokenValue
         {
             int i => i,
             string s => int.Parse(s, CultureInfo.InvariantCulture),
-            _ => throw new NotImplementedException(),
+            _ => throw new InvalidOperationException($"Cannot convert {_value.GetType().Name} to int"),
+        };
+    }
+
+    /// <summary>
+    /// Возвращает значение токена в виде числа с плавающей точкой.
+    /// </summary>
+    /// <exception cref="FormatException">
+    /// Значение токена не является числом с плавающей точкой.
+    /// </exception>
+    public float ToFloat()
+    {
+        return _value switch
+        {
+            float f => f,
+            string s => float.Parse(s, CultureInfo.InvariantCulture),
+            _ => throw new InvalidOperationException($"Cannot convert {_value.GetType().Name} to float"),
         };
     }
 
@@ -62,6 +84,7 @@ public class TokenValue
             {
                 string s => other._value is string os && s == os,
                 int i => other._value is int oi && i == oi,
+                float f => other._value is float of && f == of,
                 _ => throw new NotImplementedException(),
             };
         }

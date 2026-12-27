@@ -64,7 +64,12 @@ public sealed class ResolutionPass(SemanticContext ctx) : AbstractPass
             throw Error($"Variable '{node.Name}' is already declared");
         }
 
-        VariableSymbol sym = new() { Name = node.Name, Kind = VariableKind.Local };
+        VariableSymbol sym = new()
+        {
+            Name = node.Name,
+            Kind = VariableKind.Local,
+            Type = node.DeclaredType,
+        };
         current[node.Name] = sym;
         node.Symbol = sym;
     }
@@ -102,6 +107,14 @@ public sealed class ResolutionPass(SemanticContext ctx) : AbstractPass
             {
                 Name = node.Name,
                 Parameters = new List<VariableSymbol>(),
+                ResultType = node.Name switch
+                {
+                    Builtins.Print => SemanticType.Void,
+                    Builtins.ReadFloat => SemanticType.Float,
+                    Builtins.ToFloat => SemanticType.Float,
+                    Builtins.ToInt => SemanticType.Int,
+                    _ => SemanticType.Int,
+                },
                 ReturnsValue = node.Name != Builtins.Print,
                 IsBuiltin = true,
             };

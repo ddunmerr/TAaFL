@@ -13,7 +13,7 @@ public sealed class TypePass : AbstractPass
     private int _loopDepth;
 
     /// <summary>
-    /// Проверяет, что int-функция возвращает значение.
+    /// Проверяет, что функция с результатом возвращает значение.
     /// </summary>
     public override void Visit(FunctionDeclaration node)
     {
@@ -34,14 +34,14 @@ public sealed class TypePass : AbstractPass
     public override void Visit(ReturnStatement node)
     {
         FunctionSymbol f = _functions.Peek();
-        if (f.ReturnsValue)
+        if (f.ResultType != SemanticType.Void)
         {
             if (node.Value is null)
             {
                 throw Error($"Function '{f.Name}' must return a value");
             }
 
-            RequireInt(node.Value);
+            RequireType(f.ResultType, node.Value);
         }
         else if (node.Value is not null)
         {
@@ -53,15 +53,15 @@ public sealed class TypePass : AbstractPass
     }
 
     /// <summary>
-    /// Инициализатор должен иметь тип int.
+    /// Инициализатор должен совпадать с объявленным типом.
     /// </summary>
     public override void Visit(VariableDeclaration node)
     {
-        RequireInt(node.Initializer);
+        RequireType(node.DeclaredType, node.Initializer);
     }
 
     /// <summary>
-    /// Литерал имеет тип int.
+    /// Литерал int.
     /// </summary>
     public override void Visit(IntegerLiteralExpression node)
     {
@@ -69,11 +69,27 @@ public sealed class TypePass : AbstractPass
     }
 
     /// <summary>
-    /// Переменная имеет тип int.
+    /// Посещает литерал числа с плавающей точкой.
+    /// </summary>
+    public override void Visit(FloatLiteralExpression node)
+    {
+        node.ResolvedType = SemanticType.Float;
+    }
+
+    /// <summary>
+    /// Литерал bool.
+    /// </summary>
+    public override void Visit(BooleanLiteralExpression node)
+    {
+        node.ResolvedType = SemanticType.Bool;
+    }
+
+    /// <summary>
+    /// Тип переменной - её объявленный тип.
     /// </summary>
     public override void Visit(VariableReferenceExpression node)
     {
-        node.ResolvedType = SemanticType.Int;
+        node.ResolvedType = node.Symbol!.Type;
     }
 
     /// <summary>
@@ -85,10 +101,31 @@ public sealed class TypePass : AbstractPass
         node.Right.Accept(this);
         SemanticType? l = node.Left.ResolvedType;
         SemanticType? r = node.Right.ResolvedType;
+
         if (l == SemanticType.Void || r == SemanticType.Void)
         {
             throw Error("Expression does not produce a value");
         }
+
+        // Логические операции
+        if (node.Operator is BinaryOperator.And or BinaryOperator.Or)
+        {
+            if (l != SemanticType.Bool || r != SemanticType.Bool)
+            {
+                throw Error($"Operator '{Symbol(node.Operator)}' requires bool operands");
+            }
+
+            node.ResolvedType = SemanticType.Bool;
+            return;
+        }
+
+        // Операнды должны быть одного типа
+        if (l != r)
+        {
+            throw Error($"Operator '{Symbol(node.Operator)}' requires operands of the same type");
+        }
+
+        bool isNumeric = l == SemanticType.Int || l == SemanticType.Float;
 
         switch (node.Operator)
         {
@@ -96,12 +133,12 @@ public sealed class TypePass : AbstractPass
             case BinaryOperator.Subtract:
             case BinaryOperator.Multiply:
             case BinaryOperator.Divide:
-                if (l != SemanticType.Int || r != SemanticType.Int)
+                if (!isNumeric)
                 {
-                    throw Error($"Operator '{Symbol(node.Operator)}' requires int operands");
+                    throw Error($"Operator '{Symbol(node.Operator)}' requires int or float operands");
                 }
 
-                node.ResolvedType = SemanticType.Int;
+                node.ResolvedType = l;
                 break;
 
             case BinaryOperator.Equal:
@@ -110,19 +147,9 @@ public sealed class TypePass : AbstractPass
             case BinaryOperator.LessEqual:
             case BinaryOperator.Greater:
             case BinaryOperator.GreaterEqual:
-                if (l != SemanticType.Int || r != SemanticType.Int)
+                if (!isNumeric)
                 {
-                    throw Error($"Operator '{Symbol(node.Operator)}' requires int operands");
-                }
-
-                node.ResolvedType = SemanticType.Bool;
-                break;
-
-            case BinaryOperator.And:
-            case BinaryOperator.Or:
-                if (l != SemanticType.Bool || r != SemanticType.Bool)
-                {
-                    throw Error($"Operator '{Symbol(node.Operator)}' requires bool operands");
+                    throw Error($"Operator '{Symbol(node.Operator)}' requires int or float operands");
                 }
 
                 node.ResolvedType = SemanticType.Bool;
@@ -150,22 +177,22 @@ public sealed class TypePass : AbstractPass
         }
         else
         {
-            if (node.Operand.ResolvedType != SemanticType.Int)
+            if (node.Operand.ResolvedType is not (SemanticType.Int or SemanticType.Float))
             {
-                throw Error("Operator '-' requires int operand");
+                throw Error("Operator '-' requires int or float operand");
             }
 
-            node.ResolvedType = SemanticType.Int;
+            node.ResolvedType = node.Operand.ResolvedType;
         }
     }
 
     /// <summary>
-    /// Присваивание имеет тип int.
+    /// Присваивание должно совпадать с типом переменной.
     /// </summary>
     public override void Visit(AssignmentExpression node)
     {
-        RequireInt(node.Value);
-        node.ResolvedType = SemanticType.Int;
+        RequireType(node.Symbol!.Type, node.Value);
+        node.ResolvedType = node.Symbol!.Type;
     }
 
     /// <summary>
@@ -183,29 +210,47 @@ public sealed class TypePass : AbstractPass
             throw Error($"Wrong argument count for '{target.Name}'");
         }
 
-        foreach (Expression a in node.Arguments)
+        for (int i = 0; i < count; i++)
         {
-            a.Accept(this);
-            bool ok = target.IsBuiltin && target.Name == Builtins.Print
-                ? a.ResolvedType is SemanticType.Int or SemanticType.Bool
-                : a.ResolvedType == SemanticType.Int;
-            if (!ok)
+            Expression a = node.Arguments[i];
+            if (target.IsBuiltin)
             {
-                throw Error("Expression does not produce a value");
+                switch (target.Name)
+                {
+                    case Builtins.Print:
+                        a.Accept(this);
+                        if (a.ResolvedType is not (SemanticType.Int or SemanticType.Float or SemanticType.Bool))
+                        {
+                            throw Error("Expression does not produce a value");
+                        }
+
+                        break;
+                    case Builtins.ToFloat:
+                        RequireType(SemanticType.Int, a);
+                        break;
+                    case Builtins.ToInt:
+                        RequireType(SemanticType.Float, a);
+                        break;
+                    case Builtins.ReadFloat:
+                        // readFloat не принимает аргументов, сюда не попадёт
+                        break;
+                    default:
+                        RequireType(SemanticType.Int, a);
+                        break;
+                }
+            }
+            else
+            {
+                RequireType(target.Parameters[i].Type, a);
             }
         }
 
-        node.ResolvedType = target.ReturnsValue ? SemanticType.Int : SemanticType.Void;
+        node.ResolvedType = target.ResultType;
     }
 
     /// <summary>
-    /// Литерал имеет тип bool.
+    /// Условие if должно быть bool.
     /// </summary>
-    public override void Visit(BooleanLiteralExpression node)
-    {
-        node.ResolvedType = SemanticType.Bool;
-    }
-
     public override void Visit(IfStatement node)
     {
         RequireBool(node.Condition);
@@ -213,6 +258,9 @@ public sealed class TypePass : AbstractPass
         node.ElseBranch?.Accept(this);
     }
 
+    /// <summary>
+    /// Условие while должно быть bool; тело увеличивает глубину циклов.
+    /// </summary>
     public override void Visit(WhileStatement node)
     {
         RequireBool(node.Condition);
@@ -221,6 +269,9 @@ public sealed class TypePass : AbstractPass
         _loopDepth--;
     }
 
+    /// <summary>
+    /// for: инициализация, условие, шаг и тело с глубиной циклов.
+    /// </summary>
     public override void Visit(ForStatement node)
     {
         node.Init?.Accept(this);
@@ -235,6 +286,9 @@ public sealed class TypePass : AbstractPass
         _loopDepth--;
     }
 
+    /// <summary>
+    /// break допустим только внутри цикла.
+    /// </summary>
     public override void Visit(BreakStatement node)
     {
         if (_loopDepth == 0)
@@ -243,6 +297,9 @@ public sealed class TypePass : AbstractPass
         }
     }
 
+    /// <summary>
+    /// continue допустим только внутри цикла.
+    /// </summary>
     public override void Visit(ContinueStatement node)
     {
         if (_loopDepth == 0)
@@ -251,21 +308,31 @@ public sealed class TypePass : AbstractPass
         }
     }
 
+    private void RequireType(SemanticType expected, Expression expression)
+    {
+        expression.Accept(this);
+        if (expression.ResolvedType == SemanticType.Void)
+        {
+            throw Error("Expression does not produce a value");
+        }
+
+        if (expression.ResolvedType != expected)
+        {
+            throw Error($"Type mismatch: {TypeName(expression.ResolvedType!.Value)} cannot be assigned to {TypeName(expected)}");
+        }
+    }
+
+    private static string TypeName(SemanticType type)
+    {
+        return type == SemanticType.Int ? "int" : "bool";
+    }
+
     private void RequireBool(Expression expression)
     {
         expression.Accept(this);
         if (expression.ResolvedType != SemanticType.Bool)
         {
             throw Error("Condition must be bool");
-        }
-    }
-
-    private void RequireInt(Expression expression)
-    {
-        expression.Accept(this);
-        if (expression.ResolvedType != SemanticType.Int)
-        {
-            throw Error("Expression does not produce a value");
         }
     }
 

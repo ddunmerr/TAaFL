@@ -11,6 +11,11 @@ public enum SemanticType
     Int,
 
     /// <summary>
+    /// Число с плавающей точкой
+    /// </summary>
+    Float,
+
+    /// <summary>
     /// Отсутствие значения.
     /// </summary>
     Void,

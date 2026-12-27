@@ -169,6 +169,13 @@ public abstract class AbstractPass : IAstVisitor
     }
 
     /// <summary>
+    /// Посещает литерал числа с плавающей точкой.
+    /// </summary>
+    public virtual void Visit(FloatLiteralExpression node)
+    {
+    }
+
+    /// <summary>
     /// Создаёт ошибку семантики.
     /// </summary>
     protected static SemanticException Error(string message)

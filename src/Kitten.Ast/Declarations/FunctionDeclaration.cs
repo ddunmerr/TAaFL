@@ -3,11 +3,11 @@
 /// <summary>Объявление пользовательской функции.</summary>
 public sealed class FunctionDeclaration : Declaration
 {
-    public FunctionDeclaration(string name, IReadOnlyList<string> parameters, bool returnsValue, BlockStatement body)
+    public FunctionDeclaration(string name, IReadOnlyList<Parameter> parameters, SemanticType resultType, BlockStatement body)
     {
         Name = name;
         Parameters = parameters;
-        ReturnsValue = returnsValue;
+        ResultType = resultType;
         Body = body;
     }
 
@@ -19,12 +19,12 @@ public sealed class FunctionDeclaration : Declaration
     /// <summary>
     /// Имена параметров
     /// </summary>
-    public IReadOnlyList<string> Parameters { get; }
+    public IReadOnlyList<Parameter> Parameters { get; }
 
     /// <summary>
-    /// true — функция возвращает int; false — void.
+    /// true — функция возвращает значение (int или bool); false — void.
     /// </summary>
-    public bool ReturnsValue { get; }
+    public bool ReturnsValue => ResultType != SemanticType.Void;
 
     /// <summary>
     /// Тело функции.
@@ -35,6 +35,11 @@ public sealed class FunctionDeclaration : Declaration
     /// Символ объявленной функции.
     /// </summary>
     public FunctionSymbol? Symbol { get; set; }
+
+    /// <summary>
+    /// Тип результата (Void — не возвращает).
+    /// </summary>
+    public SemanticType ResultType { get; }
 
     public override void Accept(IAstVisitor visitor) => visitor.Visit(this);
 }

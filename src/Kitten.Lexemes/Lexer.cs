@@ -21,6 +21,7 @@ public class Lexer
         { "func", TokenType.Func },
         { "var", TokenType.Var },
         { "int", TokenType.Int },
+        { "float", TokenType.Float },
         { "string", TokenType.String },
         { "return", TokenType.Return },
         { "struct", TokenType.Struct },
@@ -60,7 +61,7 @@ public class Lexer
 
         if (char.IsAsciiDigit(c))
         {
-            return ParseIntLiteral();
+            return ParseNumberLiteral();
         }
 
         if (c == '"')
@@ -186,11 +187,13 @@ public class Lexer
     }
 
     /// <summary>
-    /// Разбирает литерал целого числа. Возвращает лексему Error, если число выходит за пределы типа данных int.
+    /// Разбирает литерал числа (int или float).
+    /// Float: целая часть (без ведущих нулей), '.', хотя бы одна цифра дробной части.
+    /// Int: цифры без ведущих нулей (кроме одиночного '0').
+    /// Возвращает Error при нарушении формата или переполнении.
     /// </summary>
-    private Token ParseIntLiteral()
+    private Token ParseNumberLiteral()
     {
-        // NOTE: Сохраняем цифры в буфер, чтобы не терять данные при возврате лексемы Error.
         StringBuilder sb = new();
         for (char ch = _scanner.Peek(); char.IsAsciiDigit(ch); ch = _scanner.Peek())
         {
@@ -198,19 +201,50 @@ public class Lexer
             _scanner.Advance();
         }
 
-        string digits = sb.ToString();
+        string intPart = sb.ToString();
 
-        if (digits.Length > 1 && digits[0] == '0')
+        // Проверяем, начинается ли float (точка + хотя бы одна цифра)
+        if (_scanner.Peek() == '.' && char.IsAsciiDigit(_scanner.Peek(1)))
         {
-            return new Token(TokenType.Error, digits);
+            sb.Append('.');
+            _scanner.Advance();
+            for (char ch = _scanner.Peek(); char.IsAsciiDigit(ch); ch = _scanner.Peek())
+            {
+                sb.Append(ch);
+                _scanner.Advance();
+            }
+
+            string floatStr = sb.ToString();
+            if (intPart.Length > 1 && intPart[0] == '0')
+            {
+                return new Token(TokenType.Error, floatStr);
+            }
+
+            if (float.TryParse(floatStr, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            {
+                if (float.IsInfinity(value) || float.IsNaN(value))
+                {
+                    return new Token(TokenType.Error, floatStr);
+                }
+
+                return new Token(TokenType.FloatLiteral, value);
+            }
+
+            return new Token(TokenType.Error, floatStr);
         }
 
-        if (int.TryParse(digits, CultureInfo.InvariantCulture, out int value))
+        // Иначе int
+        if (intPart.Length > 1 && intPart[0] == '0')
         {
-            return new Token(TokenType.IntLiteral, value);
+            return new Token(TokenType.Error, intPart);
         }
 
-        return new Token(TokenType.Error, digits);
+        if (int.TryParse(intPart, CultureInfo.InvariantCulture, out int intValue))
+        {
+            return new Token(TokenType.IntLiteral, intValue);
+        }
+
+        return new Token(TokenType.Error, intPart);
     }
 
     /// <summary>

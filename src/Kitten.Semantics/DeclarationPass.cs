@@ -21,19 +21,24 @@ public sealed class DeclarationPass(SemanticContext ctx) : AbstractPass
             }
 
             List<VariableSymbol> parameters = new();
-            foreach (string p in f.Parameters)
+            foreach (Parameter p in f.Parameters)
             {
-                if (Builtins.Names.Contains(p))
+                if (Builtins.Names.Contains(p.Name))
                 {
-                    throw Error($"Name '{p}' is reserved");
+                    throw Error($"Name '{p.Name}' is reserved");
                 }
 
-                if (parameters.Any(x => x.Name == p))
+                if (parameters.Any(x => x.Name == p.Name))
                 {
-                    throw Error($"Variable '{p}' is already declared");
+                    throw Error($"Variable '{p.Name}' is already declared");
                 }
 
-                parameters.Add(new VariableSymbol { Name = p, Kind = VariableKind.Parameter });
+                parameters.Add(new VariableSymbol
+                {
+                    Name = p.Name,
+                    Kind = VariableKind.Parameter,
+                    Type = p.Type,
+                });
             }
 
             FunctionSymbol sym = new()
@@ -42,6 +47,7 @@ public sealed class DeclarationPass(SemanticContext ctx) : AbstractPass
                 Parameters = parameters,
                 ReturnsValue = f.ReturnsValue,
                 IsBuiltin = false,
+                ResultType = f.ResultType,
             };
             ctx.Functions[f.Name] = sym;
             f.Symbol = sym;
@@ -64,7 +70,12 @@ public sealed class DeclarationPass(SemanticContext ctx) : AbstractPass
                 throw Error($"Name '{g.Name}' is already declared");
             }
 
-            VariableSymbol sym = new() { Name = g.Name, Kind = VariableKind.Global };
+            VariableSymbol sym = new()
+            {
+                Name = g.Name,
+                Kind = VariableKind.Global,
+                Type = g.DeclaredType,
+            };
             ctx.Globals[g.Name] = sym;
             g.Symbol = sym;
         }

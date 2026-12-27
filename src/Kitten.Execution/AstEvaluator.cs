@@ -11,11 +11,11 @@ namespace Kitten.Execution;
 /// </summary>
 public class AstEvaluator : IAstVisitor
 {
-    private readonly Stack<int> _values = new();
+    private readonly Stack<RuntimeValue> _values = new();
     private readonly TextReader _input;
     private readonly TextWriter _output;
     private readonly Dictionary<string, FunctionDeclaration> _functions = new();
-    private readonly Dictionary<string, int?> _globals = new();
+    private readonly Dictionary<string, RuntimeValue?> _globals = new();
     private readonly Stack<CallFrame> _frames = new();
 
     public AstEvaluator(TextReader input, TextWriter output)
@@ -90,7 +90,7 @@ public class AstEvaluator : IAstVisitor
 
         _frames.Pop();
 
-        CallUserFunction("main", main, new List<int>());
+        CallUserFunction("main", main, new List<RuntimeValue>());
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(VariableDeclaration node)
     {
-        int value = EvaluateValue(node.Initializer);
+        RuntimeValue value = EvaluateValue(node.Initializer);
         DeclareVariable(node.Name, value);
     }
 
@@ -115,7 +115,7 @@ public class AstEvaluator : IAstVisitor
     public void Visit(BlockStatement node)
     {
         CallFrame frame = _frames.Peek();
-        frame.Scopes.Push(new Dictionary<string, int>());
+        frame.Scopes.Push(new Dictionary<string, RuntimeValue>());
 
         foreach (Statement statement in node.Statements)
         {
@@ -171,11 +171,19 @@ public class AstEvaluator : IAstVisitor
     }
 
     /// <summary>
-    /// Кладёт значение литерала на стек.
+    /// Кладёт значение int на стек.
     /// </summary>
     public void Visit(IntegerLiteralExpression node)
     {
-        _values.Push(node.Value);
+        _values.Push(new RuntimeValue(node.Value));
+    }
+
+    /// <summary>
+    /// Кладёт значение float на стек.
+    /// </summary>
+    public void Visit(FloatLiteralExpression node)
+    {
+        _values.Push(new RuntimeValue(node.Value));
     }
 
     /// <summary>
@@ -183,23 +191,39 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(UnaryExpression node)
     {
-        int operand = EvaluateValue(node.Operand);
-        int value;
-        try
+        RuntimeValue operandVal = EvaluateValue(node.Operand);
+
+        if (node.Operator == UnaryOperator.Not)
         {
-            value = node.Operator switch
+            if (!operandVal.IsBool)
             {
-                UnaryOperator.Minus => checked(-operand),
-                UnaryOperator.Not => operand == 0 ? 1 : 0,
-                _ => throw new ExecutionException("Unknown unary operator"),
-            };
-        }
-        catch (OverflowException)
-        {
-            throw new ExecutionException("Integer overflow");
+                throw new ExecutionException("Operator '!' requires bool operand");
+            }
+
+            _values.Push(new RuntimeValue(!operandVal.AsBool()));
+            return;
         }
 
-        _values.Push(value);
+        // UnaryOperator.Minus
+        if (operandVal.IsInt)
+        {
+            try
+            {
+                _values.Push(new RuntimeValue(checked(-operandVal.AsInt())));
+            }
+            catch (OverflowException)
+            {
+                throw new ExecutionException("Integer overflow");
+            }
+        }
+        else if (operandVal.IsFloat)
+        {
+            _values.Push(new RuntimeValue(-operandVal.AsFloat()));
+        }
+        else
+        {
+            throw new ExecutionException("Operator '-' requires int or float operand");
+        }
     }
 
     /// <summary>
@@ -207,37 +231,180 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(BinaryExpression node)
     {
-        int left = EvaluateValue(node.Left);
-        int right = EvaluateValue(node.Right);
-
-        try
+        // Short-circuit для логических операций
+        if (node.Operator == BinaryOperator.And)
         {
-            int result = node.Operator switch
+            RuntimeValue leftVal = EvaluateValue(node.Left);
+            if (!leftVal.IsBool)
             {
-                BinaryOperator.Add => checked(left + right),
-                BinaryOperator.Subtract => checked(left - right),
-                BinaryOperator.Multiply => checked(left * right),
-                BinaryOperator.Divide => left / right,
-                BinaryOperator.Equal => left == right ? 1 : 0,
-                BinaryOperator.NotEqual => left != right ? 1 : 0,
-                BinaryOperator.Less => left < right ? 1 : 0,
-                BinaryOperator.LessEqual => left <= right ? 1 : 0,
-                BinaryOperator.Greater => left > right ? 1 : 0,
-                BinaryOperator.GreaterEqual => left >= right ? 1 : 0,
-                BinaryOperator.And => (left != 0 && right != 0) ? 1 : 0,
-                BinaryOperator.Or => (left != 0 || right != 0) ? 1 : 0,
-                _ => throw new ExecutionException("Unknown binary operator"),
-            };
+                throw new ExecutionException("Operator '&' requires bool operands");
+            }
 
-            _values.Push(result);
+            if (!leftVal.AsBool())
+            {
+                _values.Push(new RuntimeValue(false));
+                return;
+            }
+
+            RuntimeValue rightVal = EvaluateValue(node.Right);
+            if (!rightVal.IsBool)
+            {
+                throw new ExecutionException("Operator '&' requires bool operands");
+            }
+
+            _values.Push(new RuntimeValue(rightVal.AsBool()));
+            return;
         }
-        catch (OverflowException)
+
+        if (node.Operator == BinaryOperator.Or)
         {
-            throw new ExecutionException("Integer overflow");
+            RuntimeValue leftVal = EvaluateValue(node.Left);
+            if (!leftVal.IsBool)
+            {
+                throw new ExecutionException("Operator '|' requires bool operands");
+            }
+
+            if (leftVal.AsBool())
+            {
+                _values.Push(new RuntimeValue(true));
+                return;
+            }
+
+            RuntimeValue rightVal = EvaluateValue(node.Right);
+            if (!rightVal.IsBool)
+            {
+                throw new ExecutionException("Operator '|' requires bool operands");
+            }
+
+            _values.Push(new RuntimeValue(rightVal.AsBool()));
+            return;
         }
-        catch (DivideByZeroException)
+
+        RuntimeValue rightValFull = EvaluateValue(node.Right);
+        RuntimeValue leftValFull = EvaluateValue(node.Left);
+
+        if (leftValFull.IsInt && rightValFull.IsInt)
         {
-            throw new ExecutionException("Division by zero");
+            int left = leftValFull.AsInt();
+            int right = rightValFull.AsInt();
+
+            switch (node.Operator)
+            {
+                case BinaryOperator.Add:
+                    try
+                    {
+                        _values.Push(new RuntimeValue(checked(left + right)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
+
+                    break;
+                case BinaryOperator.Subtract:
+                    try
+                    {
+                        _values.Push(new RuntimeValue(checked(left - right)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
+
+                    break;
+                case BinaryOperator.Multiply:
+                    try
+                    {
+                        _values.Push(new RuntimeValue(checked(left * right)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
+
+                    break;
+                case BinaryOperator.Divide:
+                    if (right == 0)
+                    {
+                        throw new ExecutionException("Division by zero");
+                    }
+
+                    try
+                    {
+                        _values.Push(new RuntimeValue(checked(left / right)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
+
+                    break;
+                case BinaryOperator.Equal:
+                    _values.Push(new RuntimeValue(left == right));
+                    break;
+                case BinaryOperator.NotEqual:
+                    _values.Push(new RuntimeValue(left != right));
+                    break;
+                case BinaryOperator.Less:
+                    _values.Push(new RuntimeValue(left < right));
+                    break;
+                case BinaryOperator.LessEqual:
+                    _values.Push(new RuntimeValue(left <= right));
+                    break;
+                case BinaryOperator.Greater:
+                    _values.Push(new RuntimeValue(left > right));
+                    break;
+                case BinaryOperator.GreaterEqual:
+                    _values.Push(new RuntimeValue(left >= right));
+                    break;
+                default:
+                    throw new ExecutionException("Unknown binary operator");
+            }
+        }
+        else if (leftValFull.IsFloat && rightValFull.IsFloat)
+        {
+            float left = leftValFull.AsFloat();
+            float right = rightValFull.AsFloat();
+
+            switch (node.Operator)
+            {
+                case BinaryOperator.Add:
+                    _values.Push(new RuntimeValue(left + right));
+                    break;
+                case BinaryOperator.Subtract:
+                    _values.Push(new RuntimeValue(left - right));
+                    break;
+                case BinaryOperator.Multiply:
+                    _values.Push(new RuntimeValue(left * right));
+                    break;
+                case BinaryOperator.Divide:
+                    _values.Push(new RuntimeValue(left / right));
+                    break;
+                case BinaryOperator.Equal:
+                    _values.Push(new RuntimeValue(left == right));
+                    break;
+                case BinaryOperator.NotEqual:
+                    _values.Push(new RuntimeValue(left != right));
+                    break;
+                case BinaryOperator.Less:
+                    _values.Push(new RuntimeValue(left < right));
+                    break;
+                case BinaryOperator.LessEqual:
+                    _values.Push(new RuntimeValue(left <= right));
+                    break;
+                case BinaryOperator.Greater:
+                    _values.Push(new RuntimeValue(left > right));
+                    break;
+                case BinaryOperator.GreaterEqual:
+                    _values.Push(new RuntimeValue(left >= right));
+                    break;
+                default:
+                    throw new ExecutionException("Operator not supported for float");
+            }
+        }
+        else
+        {
+            throw new ExecutionException("Operands must be of the same type");
         }
     }
 
@@ -254,7 +421,7 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(AssignmentExpression node)
     {
-        int value = EvaluateValue(node.Value);
+        RuntimeValue value = EvaluateValue(node.Value);
         AssignVariable(node.Name, value);
         _values.Push(value);
     }
@@ -264,7 +431,7 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(FunctionCallExpression node)
     {
-        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        foreach (Dictionary<string, RuntimeValue> scope in _frames.Peek().Scopes)
         {
             if (scope.ContainsKey(node.Name))
             {
@@ -288,7 +455,7 @@ public class AstEvaluator : IAstVisitor
                 throw new ExecutionException($"Wrong argument count for '{node.Name}'");
             }
 
-            List<int> arguments = EvaluateArguments(node);
+            List<RuntimeValue> arguments = EvaluateArguments(node);
             CallUserFunction(node.Name, function, arguments);
         }
         else
@@ -299,8 +466,13 @@ public class AstEvaluator : IAstVisitor
 
     public void Visit(IfStatement node)
     {
-        int cond = EvaluateValue(node.Condition);
-        if (cond != 0)
+        RuntimeValue condVal = EvaluateValue(node.Condition);
+        if (!condVal.IsBool)
+        {
+            throw new ExecutionException("Condition must be bool");
+        }
+
+        if (condVal.AsBool())
         {
             node.ThenBranch.Accept(this);
         }
@@ -313,8 +485,19 @@ public class AstEvaluator : IAstVisitor
     public void Visit(WhileStatement node)
     {
         CallFrame frame = _frames.Peek();
-        while (!frame.HasReturned && EvaluateValue(node.Condition) != 0)
+        while (!frame.HasReturned)
         {
+            RuntimeValue condVal = EvaluateValue(node.Condition);
+            if (!condVal.IsBool)
+            {
+                throw new ExecutionException("Condition must be bool");
+            }
+
+            if (!condVal.AsBool())
+            {
+                break;
+            }
+
             try
             {
                 node.Body.Accept(this);
@@ -332,12 +515,26 @@ public class AstEvaluator : IAstVisitor
     public void Visit(ForStatement node)
     {
         CallFrame frame = _frames.Peek();
-        frame.Scopes.Push(new Dictionary<string, int>());
+        frame.Scopes.Push(new Dictionary<string, RuntimeValue>());
         try
         {
             node.Init?.Accept(this);
-            while (!frame.HasReturned && (node.Condition is null || EvaluateValue(node.Condition) != 0))
+            while (!frame.HasReturned)
             {
+                if (node.Condition is not null)
+                {
+                    RuntimeValue condVal = EvaluateValue(node.Condition);
+                    if (!condVal.IsBool)
+                    {
+                        throw new ExecutionException("Condition must be bool");
+                    }
+
+                    if (!condVal.AsBool())
+                    {
+                        break;
+                    }
+                }
+
                 try
                 {
                     node.Body.Accept(this);
@@ -379,7 +576,7 @@ public class AstEvaluator : IAstVisitor
     /// </summary>
     public void Visit(BooleanLiteralExpression node)
     {
-        _values.Push(node.Value ? 1 : 0);
+        _values.Push(new RuntimeValue(node.Value));
     }
 
     private void InvokeBuiltin(FunctionCallExpression node)
@@ -391,55 +588,112 @@ public class AstEvaluator : IAstVisitor
             throw new ExecutionException($"Wrong argument count for '{node.Name}'");
         }
 
-        List<int> args = EvaluateArguments(node);
+        List<RuntimeValue> args = EvaluateArguments(node);
 
         switch (node.Name)
         {
             case Builtins.Print:
-                if (node.Arguments[0].ResolvedType == SemanticType.Bool)
+                RuntimeValue arg = args[0];
+                if (arg.IsBool)
                 {
-                    _output.WriteLine(args[0] != 0 ? "true" : "false");
+                    _output.WriteLine(arg.AsBool() ? "true" : "false");
+                }
+                else if (arg.IsInt)
+                {
+                    _output.WriteLine(arg.AsInt());
+                }
+                else if (arg.IsFloat)
+                {
+                    _output.WriteLine(arg.AsFloat().ToString(CultureInfo.InvariantCulture));
                 }
                 else
                 {
-                    _output.WriteLine(args[0]);
+                    _output.WriteLine(arg);
                 }
 
                 break;
+
             case Builtins.ReadInt:
-                _values.Push(ReadInt());
+                _values.Push(new RuntimeValue(ReadInt()));
                 break;
+
+            case Builtins.ReadFloat:
+                _values.Push(new RuntimeValue(ReadFloat()));
+                break;
+
             case Builtins.Sqr:
-                try
+                if (args[0].IsInt)
                 {
-                    _values.Push(checked(args[0] * args[0]));
+                    try
+                    {
+                        int val = args[0].AsInt();
+                        _values.Push(new RuntimeValue(checked(val * val)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
                 }
-                catch (OverflowException)
+                else
                 {
-                    throw new ExecutionException("Integer overflow");
+                    throw new ExecutionException("sqr requires int argument");
                 }
 
                 break;
+
             case Builtins.Min:
             case Builtins.Max:
-                int result = args[0];
-                for (int i = 1; i < args.Count; i++)
+                if (args[0].IsInt)
                 {
-                    result = node.Name == Builtins.Min ? Math.Min(result, args[i]) : Math.Max(result, args[i]);
+                    int result = args[0].AsInt();
+                    for (int i = 1; i < args.Count; i++)
+                    {
+                        if (!args[i].IsInt)
+                        {
+                            throw new ExecutionException($"{node.Name} requires int arguments");
+                        }
+
+                        result = node.Name == Builtins.Min
+                            ? Math.Min(result, args[i].AsInt())
+                            : Math.Max(result, args[i].AsInt());
+                    }
+
+                    _values.Push(new RuntimeValue(result));
+                }
+                else
+                {
+                    throw new ExecutionException($"{node.Name} requires int arguments");
                 }
 
-                _values.Push(result);
+                break;
+
+            case Builtins.ToFloat:
+                if (!args[0].IsInt)
+                {
+                    throw new ExecutionException("toFloat requires int argument");
+                }
+
+                _values.Push(new RuntimeValue((float)args[0].AsInt()));
+                break;
+
+            case Builtins.ToInt:
+                if (!args[0].IsFloat)
+                {
+                    throw new ExecutionException("toInt requires float argument");
+                }
+
+                _values.Push(new RuntimeValue((int)args[0].AsFloat()));
                 break;
         }
     }
 
-    private void CallUserFunction(string name, FunctionDeclaration function, List<int> arguments)
+    private void CallUserFunction(string name, FunctionDeclaration function, List<RuntimeValue> arguments)
     {
         CallFrame frame = new(function.ReturnsValue, name);
-        Dictionary<string, int> parameters = new();
+        Dictionary<string, RuntimeValue> parameters = new();
         for (int i = 0; i < function.Parameters.Count; i++)
         {
-            string parameter = function.Parameters[i];
+            string parameter = function.Parameters[i].Name;
             if (Builtins.Names.Contains(parameter))
             {
                 throw new ExecutionException($"Name '{parameter}' is reserved");
@@ -467,11 +721,11 @@ public class AstEvaluator : IAstVisitor
                 throw new ExecutionException($"Function '{name}' must return a value");
             }
 
-            _values.Push(frame.ReturnValue);
+            _values.Push(frame.ReturnValue!.Value);
         }
     }
 
-    private int EvaluateValue(Expression expression)
+    private RuntimeValue EvaluateValue(Expression expression)
     {
         int depth = _values.Count;
         expression.Accept(this);
@@ -483,9 +737,9 @@ public class AstEvaluator : IAstVisitor
         return _values.Pop();
     }
 
-    private List<int> EvaluateArguments(FunctionCallExpression node)
+    private List<RuntimeValue> EvaluateArguments(FunctionCallExpression node)
     {
-        List<int> values = new();
+        List<RuntimeValue> values = new();
 
         foreach (Expression argument in node.Arguments)
         {
@@ -495,14 +749,14 @@ public class AstEvaluator : IAstVisitor
         return values;
     }
 
-    private void DeclareVariable(string name, int value)
+    private void DeclareVariable(string name, RuntimeValue value)
     {
         if (Builtins.Names.Contains(name))
         {
             throw new ExecutionException($"Name '{name}' is reserved");
         }
 
-        Dictionary<string, int> scope = _frames.Peek().Scopes.Peek();
+        Dictionary<string, RuntimeValue> scope = _frames.Peek().Scopes.Peek();
         if (scope.ContainsKey(name))
         {
             throw new ExecutionException($"Variable '{name}' is already declared");
@@ -511,17 +765,17 @@ public class AstEvaluator : IAstVisitor
         scope[name] = value;
     }
 
-    private int LookupVariable(string name)
+    private RuntimeValue LookupVariable(string name)
     {
-        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        foreach (Dictionary<string, RuntimeValue> scope in _frames.Peek().Scopes)
         {
-            if (scope.TryGetValue(name, out int value))
+            if (scope.TryGetValue(name, out RuntimeValue value))
             {
                 return value;
             }
         }
 
-        if (_globals.TryGetValue(name, out int? global))
+        if (_globals.TryGetValue(name, out RuntimeValue? global))
         {
             if (global is null)
             {
@@ -539,9 +793,9 @@ public class AstEvaluator : IAstVisitor
         throw new ExecutionException($"Unknown variable '{name}'");
     }
 
-    private void AssignVariable(string name, int value)
+    private void AssignVariable(string name, RuntimeValue value)
     {
-        foreach (Dictionary<string, int> scope in _frames.Peek().Scopes)
+        foreach (Dictionary<string, RuntimeValue> scope in _frames.Peek().Scopes)
         {
             if (scope.ContainsKey(name))
             {
@@ -575,6 +829,22 @@ public class AstEvaluator : IAstVisitor
         return value;
     }
 
+    private float ReadFloat()
+    {
+        string? line = _input.ReadLine();
+        if (line is null)
+        {
+            throw new ExecutionException("Unexpected end of input");
+        }
+
+        if (!float.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+        {
+            throw new ExecutionException($"Invalid float input: '{line}'");
+        }
+
+        return value;
+    }
+
     private sealed class CallFrame
     {
         public CallFrame(bool returnsValue, string name)
@@ -583,7 +853,7 @@ public class AstEvaluator : IAstVisitor
             Name = name;
         }
 
-        public Stack<Dictionary<string, int>> Scopes { get; } = new();
+        public Stack<Dictionary<string, RuntimeValue>> Scopes { get; } = new();
 
         public bool ReturnsValue { get; }
 
@@ -591,7 +861,7 @@ public class AstEvaluator : IAstVisitor
 
         public bool HasReturned { get; set; }
 
-        public int ReturnValue { get; set; }
+        public RuntimeValue? ReturnValue { get; set; }
     }
 
     private sealed class BreakSignal : Exception

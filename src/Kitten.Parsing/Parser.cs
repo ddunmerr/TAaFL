@@ -49,7 +49,28 @@ public class Parser
     }
 
     /// <summary>
-    /// Правило: variable_declaration = "var", identifier, ":", "int", "=", expression, ";" ;
+    /// Правило: type = "int" | float | "bool" ;
+    /// </summary>
+    private SemanticType ParseType()
+    {
+        if (_tokens.Peek().Type == TokenType.Bool)
+        {
+            _tokens.Advance();
+            return SemanticType.Bool;
+        }
+
+        if (_tokens.Peek().Type == TokenType.Float)
+        {
+            _tokens.Advance();
+            return SemanticType.Float;
+        }
+
+        Match(TokenType.Int);
+        return SemanticType.Int;
+    }
+
+    /// <summary>
+    /// Правило: variable_declaration = "var", identifier, ":", type, "=", expression, ";" ;
     /// </summary>
     private VariableDeclaration ParseVariableDeclaration()
     {
@@ -57,11 +78,11 @@ public class Parser
         Token name = Match(TokenType.Identifier);
         string nameText = name.Value!.ToString();
         Match(TokenType.Colon);
-        Match(TokenType.Int);
+        SemanticType type = ParseType();
         Match(TokenType.Assign);
         Expression initializer = ParseExpression();
         Match(TokenType.Semicolon);
-        return new VariableDeclaration(nameText, initializer);
+        return new VariableDeclaration(nameText, type, initializer);
     }
 
     /// <summary>
@@ -74,7 +95,7 @@ public class Parser
         string nameText = name.Value!.ToString();
         Match(TokenType.OpenParenthesis);
 
-        List<string> parameters = new();
+        List<Parameter> parameters = new();
         if (_tokens.Peek().Type != TokenType.CloseParenthesis)
         {
             parameters.Add(ParseParameter());
@@ -88,31 +109,35 @@ public class Parser
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Arrow);
 
-        bool returnsValue;
+        SemanticType resultType;
         if (_tokens.Peek().Type == TokenType.Int)
         {
             _tokens.Advance();
-            returnsValue = true;
+            resultType = SemanticType.Int;
+        }
+        else if (_tokens.Peek().Type == TokenType.Bool)
+        {
+            _tokens.Advance();
+            resultType = SemanticType.Bool;
         }
         else
         {
             Match(TokenType.Void);
-            returnsValue = false;
+            resultType = SemanticType.Void;
         }
 
         BlockStatement body = ParseBlock();
-        return new FunctionDeclaration(nameText, parameters, returnsValue, body);
+        return new FunctionDeclaration(nameText, parameters, resultType, body);
     }
 
     /// <summary>
     /// Правило: parameter = identifier, ":", "int" ;
     /// </summary>
-    private string ParseParameter()
+    private Parameter ParseParameter()
     {
         Token name = Match(TokenType.Identifier);
         Match(TokenType.Colon);
-        Match(TokenType.Int);
-        return name.Value!.ToString();
+        return new Parameter(name.Value!.ToString(), ParseType());
     }
 
     /// <summary>
@@ -471,8 +496,8 @@ public class Parser
 
     /// <summary>
     /// Правило:
-    ///     primary_expression = integer_literal | boolean_literal
-    ///         | identifier, [ call_arguments ]
+    ///     primary_expression = integer_literal | float_literal | boolean_literal,
+    ///         | identifier, [call_arguments]
     ///         | "(", expression, ")" ;
     /// </summary>
     private Expression ParsePrimaryExpression()
@@ -483,6 +508,12 @@ public class Parser
         {
             _tokens.Advance();
             return new IntegerLiteralExpression(t.Value!.ToInt());
+        }
+
+        if (t.Type == TokenType.FloatLiteral)
+        {
+            _tokens.Advance();
+            return new FloatLiteralExpression(t.Value!.ToFloat());
         }
 
         if (t.Type == TokenType.True || t.Type == TokenType.False)

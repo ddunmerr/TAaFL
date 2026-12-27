@@ -341,6 +341,201 @@ public class ProgramExecutionTests
                 "",
                 "55\n"
             },
+            {
+                "func main() -> void { var x: bool = true; print(x); }",
+                "",
+                "true\n"
+            },
+            {
+                "func main() -> void { var x: bool = false; print(x); }",
+                "",
+                "false\n"
+            },
+            {
+                "func f(x: bool) -> void { print(x); } func main() -> void { f(true); f(false); }",
+                "",
+                "true\nfalse\n"
+            },
+            {
+                "func sideEffect() -> bool { print(1); return true; } func main() -> void { print(false & sideEffect()); }",
+                "",
+                "false\n"
+            },
+            {
+                "func sideEffect() -> bool { print(1); return false; } func main() -> void { print(true | sideEffect()); }",
+                "",
+                "true\n"
+            },
+            {
+                "func sideEffect() -> bool { print(1); return false; } func main() -> void { print(true & sideEffect()); }",
+                "",
+                "1\nfalse\n"
+            },
+            {
+                "func sideEffect() -> bool { print(1); return true; } func main() -> void { print(false | sideEffect()); }",
+                "",
+                "1\ntrue\n"
+            },
+            {
+                "func main() -> void { var a: bool = 1 < 2; var b: bool = 3 > 4; print(a & b); print(a | b); print(!a); }",
+                "",
+                "false\ntrue\nfalse\n"
+            },
+            {
+                "func main() -> void { var x: bool = true; if (x) { print(1); } else { print(0); } }",
+                "",
+                "1\n"
+            },
+            {
+                "func main() -> void { var i: int = 0; while (i < 3 & i != 2) { print(i); i = i + 1; } }",
+                "",
+                "0\n1\n"
+            },
+            {
+                "func main() -> void { var b: bool = true; print(b); }",
+                "",
+                "true\n"
+            },
+            {
+                "func neg(x: bool) -> bool { return !x; } func main() -> void { print(neg(false)); }",
+                "",
+                "true\n"
+            },
+            {
+                "func main() -> void { print(false & (10 / 0 == 1)); }",
+                "",
+                "false\n"
+            },
+            {
+                "func main() -> void { print(true | (10 / 0 == 1)); }",
+                "",
+                "true\n"
+            },
+            {
+                "func main() -> void { print(false & (readInt() == 1)); }",
+                "",
+                "false\n"
+            },
+            {
+                "func main() -> void { print(true | (readInt() == 1)); }",
+                "",
+                "true\n"
+            },
+            {
+                "func main() -> void { print(true & (readInt() == 1)); }",
+                "1\n",
+                "true\n"
+            },
+            {
+                "func main() -> void { print(false | (readInt() == 1)); }",
+                "0\n",
+                "false\n"
+            },
+            {
+                "func main() -> void { var x: float = 3.14; print(x); }",
+                "",
+                "3.14\n"
+            },
+            {
+                "func main() -> void { print(1.5 + 2.5); }",
+                "",
+                "4\n"
+            },
+            {
+                "func main() -> void { print(1.5 * 2.0); }",
+                "",
+                "3\n"
+            },
+            {
+                "func main() -> void { print(7.0 / 2.0); }",
+                "",
+                "3.5\n"
+            },
+            {
+                "func main() -> void { print(10.0 - 3.5); }",
+                "",
+                "6.5\n"
+            },
+            {
+                "func main() -> void { print(toFloat(1) + 2.5); }",
+                "",
+                "3.5\n"
+            },
+            {
+                "func main() -> void { print(3.0 * 2.0); }",
+                "",
+                "6\n"
+            },
+            {
+                "func main() -> void { var x: float = toFloat(5); print(x); }",
+                "",
+                "5\n"
+            },
+            {
+                "func main() -> void { print(1.5 < 2.0); print(3.0 > 2.5); print(1.0 == 1.0); }",
+                "",
+                "true\ntrue\ntrue\n"
+            },
+            {
+                "func main() -> void { print(1.0 < 2.5); print(3.0 > 2); }",
+                "",
+                "true\ntrue\n"
+            },
+            {
+                "func main() -> void { print(toFloat(5)); }",
+                "",
+                "5\n"
+            },
+            {
+                "func main() -> void { print(toInt(3.7)); }",
+                "",
+                "3\n"
+            },
+            {
+                "func main() -> void { print(toInt(3.2)); }",
+                "",
+                "3\n"
+            },
+            {
+                "func main() -> void { var x: float = readFloat(); print(x); }",
+                "2.5\n",
+                "2.5\n"
+            },
+            {
+                "func main() -> void { print(1.5 + toFloat(2)); }",
+                "",
+                "3.5\n"
+            },
+            {
+                "func main() -> void { print(toInt(1.5) + toInt(2.9)); }",
+                "",
+                "3\n"
+            },
+            {
+                "func main() -> void { if (1.5 < 2.0) { print(1); } else { print(0); } }",
+                "",
+                "1\n"
+            },
+            {
+                "func main() -> void { var x: float = 0.0; while (x < 3.0) { print(x); x = x + 1.0; } }",
+                "",
+                "0\n1\n2\n"
+            },
+            {
+                "func main() -> void { for (var i: float = 0.0; i < 3.0; i = i + 0.5) { print(i); } }",
+                "",
+                "0\n0.5\n1\n1.5\n2\n2.5\n"
+            },
+            {
+                "func add(a: float, b: float) -> float { return a + b; } func main() -> void { print(add(1.5, 2.5)); }",
+                "",
+                "4\n"
+            },
+            {
+                "func f(x: float) -> int { return toInt(x); } func main() -> void { print(f(7.9)); }",
+                "",
+                "7\n"
+            },
         };
     }
 }

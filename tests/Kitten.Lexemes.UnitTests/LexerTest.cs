@@ -184,6 +184,12 @@ public class LexerTest
                     new Token(TokenType.Identifier, "x_y"),
                     ]
             },
+            {
+                "float x", [
+                    new Token(TokenType.Float),
+                    new Token(TokenType.Identifier, "x"),
+                    ]
+            },
         };
     }
 
@@ -239,9 +245,33 @@ public class LexerTest
                 ]
             },
             {
-                // Ведущий ноль.
+                // Максимум float
+                "340282346638528859811704183484516925440.0", [
+                    new Token(TokenType.FloatLiteral, 340282346638528859811704183484516925440.0f),
+                    ]
+            },
+            {
+                // Переполнение float
+                "340282360000000000000000000000000000000.0", [
+                    new Token(TokenType.Error, "340282360000000000000000000000000000000.0"),
+                    ]
+            },
+            {
+                // Ведущий ноль в int.
                 "007", [
                     new Token(TokenType.Error, "007"),
+                ]
+            },
+            {
+                // Ведущий ноль в float.
+                "000.7", [
+                    new Token(TokenType.Error, "000.7"),
+                ]
+            },
+            {
+                // Округление до 0
+                "0.00000000000000000000000000000000000000000000000001", [
+                    new Token(TokenType.FloatLiteral, 0f),
                 ]
             },
             {

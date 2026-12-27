@@ -14,4 +14,9 @@ public sealed class VariableSymbol
     /// Область видимости.
     /// </summary>
     public required VariableKind Kind { get; init; }
+
+    /// <summary>
+    /// Тип переменной.
+    /// </summary>
+    public required SemanticType Type { get; init; }
 }

@@ -14,7 +14,5 @@
     <Project Path="tests/Kitten.Lexemes.UnitTests/Kitten.Lexemes.UnitTests.csproj" Id="55a735be-9294-46be-93c0-e08e1cca1627" />
     <Project Path="tests/Kitten.Parsing.IntegrationTests/Kitten.Interpreter.AcceptanceTests.csproj" />
   </Folder>
-  <Folder Name="/Элементы решения/">
-    <File Path="a.kit" />
-  </Folder>
+  <Folder Name="/Элементы решения/" />
 </Solution>
