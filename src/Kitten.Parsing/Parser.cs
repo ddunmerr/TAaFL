@@ -115,6 +115,11 @@ public class Parser
             _tokens.Advance();
             resultType = SemanticType.Int;
         }
+        else if (_tokens.Peek().Type == TokenType.Float)
+        {
+            _tokens.Advance();
+            resultType = SemanticType.Float;
+        }
         else if (_tokens.Peek().Type == TokenType.Bool)
         {
             _tokens.Advance();

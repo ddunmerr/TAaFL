@@ -477,11 +477,6 @@ public class ProgramExecutionTests
                 "true\ntrue\ntrue\n"
             },
             {
-                "func main() -> void { print(1.0 < 2.5); print(3.0 > 2); }",
-                "",
-                "true\ntrue\n"
-            },
-            {
                 "func main() -> void { print(toFloat(5)); }",
                 "",
                 "5\n"

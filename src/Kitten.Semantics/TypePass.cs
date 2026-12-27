@@ -324,7 +324,14 @@ public sealed class TypePass : AbstractPass
 
     private static string TypeName(SemanticType type)
     {
-        return type == SemanticType.Int ? "int" : "bool";
+        return type switch
+        {
+            SemanticType.Int => "int",
+            SemanticType.Float => "float",
+            SemanticType.Bool => "bool",
+            SemanticType.Void => "void",
+            _ => "?",
+        };
     }
 
     private void RequireBool(Expression expression)
