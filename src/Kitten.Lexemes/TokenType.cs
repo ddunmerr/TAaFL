@@ -76,6 +76,11 @@ public enum TokenType
     Divide,
 
     /// <summary>
+    /// Оператор остатка от деления "%"
+    /// </summary>
+    Modulo,
+
+    /// <summary>
     /// Оператор НЕ "!".
     /// </summary>
     Not,

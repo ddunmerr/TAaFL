@@ -339,6 +339,22 @@ public class AstEvaluator : IAstVisitor
                     }
 
                     break;
+                case BinaryOperator.Modulo:
+                    if (right == 0)
+                    {
+                        throw new ExecutionException("Division by zero");
+                    }
+
+                    try
+                    {
+                        _values.Push(new RuntimeValue(checked(left % right)));
+                    }
+                    catch (OverflowException)
+                    {
+                        throw new ExecutionException("Integer overflow");
+                    }
+
+                    break;
                 case BinaryOperator.Equal:
                     _values.Push(new RuntimeValue(left == right));
                     break;
@@ -682,7 +698,15 @@ public class AstEvaluator : IAstVisitor
                     throw new ExecutionException("toInt requires float argument");
                 }
 
-                _values.Push(new RuntimeValue((int)args[0].AsFloat()));
+                try
+                {
+                    _values.Push(new RuntimeValue(checked((int)args[0].AsFloat())));
+                }
+                catch (OverflowException)
+                {
+                    throw new ExecutionException("Integer overflow");
+                }
+
                 break;
         }
     }

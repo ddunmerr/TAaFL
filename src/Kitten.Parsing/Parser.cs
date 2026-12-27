@@ -460,18 +460,16 @@ public class Parser
         Expression left = ParseUnaryExpression();
 
         while (_tokens.Peek().Type == TokenType.Multiply
-               || _tokens.Peek().Type == TokenType.Divide)
+               || _tokens.Peek().Type == TokenType.Divide
+               || _tokens.Peek().Type == TokenType.Modulo)
         {
             Token op = _tokens.Peek();
             _tokens.Advance();
-
             Expression right = ParseUnaryExpression();
-
-            BinaryOperator operatorKind = op.Type == TokenType.Multiply
-                ? BinaryOperator.Multiply
-                : BinaryOperator.Divide;
-
-            left = new BinaryExpression(left, operatorKind, right);
+            BinaryOperator k = op.Type == TokenType.Multiply ? BinaryOperator.Multiply
+                : op.Type == TokenType.Divide ? BinaryOperator.Divide
+                : BinaryOperator.Modulo;
+            left = new BinaryExpression(left, k, right);
         }
 
         return left;

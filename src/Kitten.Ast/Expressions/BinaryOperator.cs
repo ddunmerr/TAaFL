@@ -26,6 +26,11 @@ public enum BinaryOperator
     Divide,
 
     /// <summary>
+    /// Остаток от деления
+    /// </summary>
+    Modulo,
+
+    /// <summary>
     /// Логическое ИЛИ.
     /// </summary>
     Or,

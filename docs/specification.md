@@ -48,7 +48,7 @@ Kitten — минималистичный императивный учебны�
 
 Ключевые слова — это последовательности букв, зарезервированные для однозначности синтаксических правил; они не являются идентификаторами. Список ключевых слов:   
 
-`bool`, `true`, `false`, `if`, `else`, `for`, `while`, `func`, `var`, `int`, `string`, `return`, `struct`, `void`, `break`, `continue`
+`bool`, `true`, `false`, `if`, `else`, `for`, `while`, `func`, `var`, `int`, `float`, `string`, `return`, `struct`, `void`, `break`, `continue`
 
 Ключевые слова записываются строго в нижнем регистре; последовательности вида `IF`, `If`, `iF` не являются ключевыми словами и распознаются как идентификаторы.
 
@@ -75,7 +75,7 @@ Kitten — минималистичный императивный учебны�
 
 ### Операторы
 
-`=`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&`, `|`, `!`, `+`, `-`, `*`, `/`
+`=`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&`, `|`, `!`, `+`, `-`, `*`, `/`, `%`
 
 ### Разделители
 
@@ -158,7 +158,7 @@ additive_expression = multiplicative_expression,
     { ("+" | "-"), multiplicative_expression } ;
 
 multiplicative_expression = unary_expression,
-    { ("*" | "/"), unary_expression } ;
+    { ("*" | "/" | "%"), unary_expression } ;
 
 unary_expression = { "!" }, { "-" }, primary_expression ;
 

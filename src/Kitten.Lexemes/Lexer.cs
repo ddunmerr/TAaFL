@@ -92,7 +92,9 @@ public class Lexer
             case '/':
                 _scanner.Advance();
                 return new Token(TokenType.Divide);
-
+            case '%':
+                _scanner.Advance();
+                return new Token(TokenType.Modulo);
             case '=':
                 _scanner.Advance();
                 if (_scanner.Peek() == '=')

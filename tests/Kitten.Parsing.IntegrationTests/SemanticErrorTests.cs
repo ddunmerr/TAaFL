@@ -208,6 +208,10 @@ public class SemanticErrorTests
                 "func main() -> void { print(1 < 2.5); }",
                 "Operator '<' requires operands of the same type"
             },
+            {
+                "func main() -> void { print(1.5 % 2.0); }",
+                "Operator '%' requires int operands"
+            },
         };
     }
 }

@@ -531,6 +531,16 @@ public class ProgramExecutionTests
                 "",
                 "7\n"
             },
+            {
+                "func main() -> void { print(7 % 3); }",
+                "",
+                "1\n"
+            },
+            {
+                "func main() -> void { print(-7 % 3); }",
+                "",
+                "-1\n"
+            },
         };
     }
 }

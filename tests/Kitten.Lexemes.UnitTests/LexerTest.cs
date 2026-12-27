@@ -415,7 +415,7 @@ public class LexerTest
         return new TheoryData<string, List<Token>>
         {
             {
-                "x + y / (10 - z * 2)", [
+                "x + y / (10 - z * 2 % 2)", [
                     new Token(TokenType.Identifier, "x"),
                     new Token(TokenType.Plus),
                     new Token(TokenType.Identifier, "y"),
@@ -425,6 +425,8 @@ public class LexerTest
                     new Token(TokenType.Minus),
                     new Token(TokenType.Identifier, "z"),
                     new Token(TokenType.Multiply),
+                    new Token(TokenType.IntLiteral, 2),
+                    new Token(TokenType.Modulo),
                     new Token(TokenType.IntLiteral, 2),
                     new Token(TokenType.CloseParenthesis),
                 ]

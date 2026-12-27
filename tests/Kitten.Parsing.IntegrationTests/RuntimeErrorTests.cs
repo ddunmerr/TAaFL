@@ -286,6 +286,36 @@ public class RuntimeErrorTests
                 "",
                 "Expression does not produce a value"
             },
+            {
+                "func main() -> void { print(1 % 0); }",
+                "",
+                "",
+                "Division by zero"
+            },
+            {
+                "func main() -> void { print((-2147483647 - 1) % -1); }",
+                "",
+                "",
+                "Integer overflow"
+            },
+            {
+                "func main() -> void { print(toInt(3000000000.0)); }",
+                "",
+                "",
+                "Integer overflow"
+            },
+            {
+                "func main() -> void { print(toInt(-3000000000.0)); }",
+                "",
+                "",
+                "Integer overflow"
+            },
+            {
+                "func main() -> void { print(readFloat()); }",
+                "abc\n",
+                "",
+                "Invalid float input: 'abc'"
+            },
         };
     }
 }

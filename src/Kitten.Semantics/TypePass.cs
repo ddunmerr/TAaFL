@@ -140,7 +140,14 @@ public sealed class TypePass : AbstractPass
 
                 node.ResolvedType = l;
                 break;
+            case BinaryOperator.Modulo:
+                if (l != SemanticType.Int || r != SemanticType.Int)
+                {
+                    throw Error("Operator '%' requires int operands");
+                }
 
+                node.ResolvedType = SemanticType.Int;
+                break;
             case BinaryOperator.Equal:
             case BinaryOperator.NotEqual:
             case BinaryOperator.Less:
@@ -228,12 +235,11 @@ public sealed class TypePass : AbstractPass
                     case Builtins.ToFloat:
                         RequireType(SemanticType.Int, a);
                         break;
+
                     case Builtins.ToInt:
                         RequireType(SemanticType.Float, a);
                         break;
-                    case Builtins.ReadFloat:
-                        // readFloat не принимает аргументов, сюда не попадёт
-                        break;
+
                     default:
                         RequireType(SemanticType.Int, a);
                         break;
@@ -351,6 +357,7 @@ public sealed class TypePass : AbstractPass
             BinaryOperator.Subtract => "-",
             BinaryOperator.Multiply => "*",
             BinaryOperator.Divide => "/",
+            BinaryOperator.Modulo => "%",
             BinaryOperator.Equal => "==",
             BinaryOperator.NotEqual => "!=",
             BinaryOperator.Less => "<",
